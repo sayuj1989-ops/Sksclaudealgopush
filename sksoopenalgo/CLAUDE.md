@@ -1,154 +1,256 @@
-# CLAUDE.md
-
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+# CLAUDE.md — sksoopenalgo
 
 ## System Constraints (always enforced)
 
-- **No live orders** — all broker API calls must be in `paper`, `signal_log`, or `dry_run` mode
 - **Max drawdown < 10%** of capital per strategy per session
 - **Position sizing** capped at 1% risk per trade (ATR-based)
-- **Fixed slippage + brokerage** included in all P&L calculations (0.1% round-trip)
-- **Kill switch** halts a session when daily P&L < `DAILY_LOSS_LIMIT` (default −₹15,000)
-- **Backtest gate** before any promotion to paper: PF ≥ 1.5, Sharpe ≥ 2.0, MaxDD ≤ 20%, trades ≥ 50
+- **Fixed slippage + brokerage** included in all P&L calculations (0.12% round-trip)
+- **Backtest gate** before any promotion: PF ≥ 2.0, Sharpe ≥ 2.0, DD ≤ 10%, WR ≥ 45%, trades ≥ 50
 
-## Runtime Environment
+## Architecture — Tier 3 Agent-Operated Stack (as of 2026-04-15)
 
-```bash
-# Always use this venv
-/Users/mac/sksoopenalgo/openalgo-official/.venv/bin/python3
+OpenAlgo was **removed** (2026-04-13). Dhan Cloud Beta was **replaced** (2026-04-15).
+Execution now runs on **EC2 magenta** with SEBI-whitelisted static IP; the
+**Claude Managed Agent** has read + approved-write access via a custom MCP server.
 
-# All work happens in
-cd /Users/mac/sksoopenalgo/
+### Three-layer architecture
+
+```
+┌──────────────────────────────────────────────────────────────────────┐
+│  L1 RESEARCH — Claude Managed Agent (Anthropic cloud)                │
+│    agent_011Ca3y5nKCbwCWLFEwssJUw  v7                                │
+│    Model: claude-opus-4-6 (fast mode)                                │
+│    Calls MCP tools over HTTPS. Never touches Dhan API directly.      │
+└──────────────────────────────────────────────────────────────────────┘
+                             │ HTTPS + Bearer (Anthropic vault)
+                             ▼
+┌──────────────────────────────────────────────────────────────────────┐
+│  MCP server (FastMCP, streamable-http, port 8765)                    │
+│    bearer auth middleware → guardrail chain → tool dispatch          │
+│    15 tools split into READ / WRITE-PAPER / WRITE-LIVE tiers         │
+│    WRITE-LIVE requires HMAC-signed approval token from human         │
+└──────────────────────────────────────────────────────────────────────┘
+                             │
+                             ▼
+┌──────────────────────────────────────────────────────────────────────┐
+│  L3 EXECUTION — EC2 t3.micro `magenta` (ap-south-1, Mumbai)          │
+│    Elastic IP 13.206.130.193  (SEBI-whitelisted on Dhan)             │
+│    systemd timers run 7 strategies every 5 min Mon–Fri               │
+│    dd_monitor.timer enforces -5/-7/-9 drawdown ladder                │
+│    Free tier (t3.micro) — ₹0/mo until Feb 2027                       │
+└──────────────────────────────────────────────────────────────────────┘
+                             │ HTTPS from static IP → SEBI compliant
+                             ▼
+                         Dhan Order API
 ```
 
-Key packages: `pandas`, `pandas_ta`, `vectorbt`, `yfinance`, `httpx`, `apscheduler`, `python-dotenv`
+### Identifiers (source of truth — update when changed)
 
-## Daily Workflow
-
-```bash
-# 1. Refresh Dhan token (from Dhan portal → Access Token)
-#    Update in .env:
-sed -i '' "s|DHAN_ACCESS_TOKEN=.*|DHAN_ACCESS_TOKEN='eyJ...'|" .env
-
-# 2. Health check
-python3 dhan_paper_launcher.py --check-health
-
-# 3. Start paper trading (APScheduler continuous mode)
-nohup python3 dhan_paper_launcher.py --scheduled >> logs/paper_trades/paper_$(date +%F).log 2>&1 &
-
-# 4. Monitor
-tail -f logs/paper_trades/paper_$(date +%F).log
-
-# 5. EOD: check session summary
-cat logs/paper_trades/summary_$(date +%F).json
-```
-
-## Architecture
-
-### Broker Layer (zero-OpenAlgo)
-
-OpenAlgo is **disabled** — static IP issues. All broker access goes through:
-
-- **`dhan_direct.py`** — `DhanDirect(mode="paper"|"log_only")` + `DhanHistoricalData`. Auto-registers the current public IP via Dhan `/v2/ip` at startup. Paper mode simulates fills locally using real LTP from Dhan API.
-- **`broker_base.py`** — Abstract `BrokerBase` interface that `DhanDirect` implements. New brokers implement this interface.
-
-```python
-from dhan_direct import DhanDirect, DhanHistoricalData
-client = DhanDirect(mode="paper")
-client.startup()                          # auto IP registration
-client.place_order(symbol, exchange, ...)
-df = hist.get_candles(symbol, interval="1h", days=30)
-```
-
-### State Layer
-
-- **`trade_state.py`** — `TradeStateManager`: persists orders, positions, signals, P&L to `vaults/trading-brain/state/orders/<date>.json` and auto-writes Obsidian markdown trade logs. Every launcher uses this.
-
-### Backtest Layer
-
-- **`backtest_engine.py`** — `run_backtest(df, signals, capital, ...)` — vectorized engine with ATR-based position sizing, slippage, and kill switch. Returns `(stats_dict, trade_log_df)`.
-- **`backtest_vbt.py`** — CLI runner using vectorbt. `python3 backtest_vbt.py --all --days 365` runs all 10 registered strategies. Results auto-saved to `vaults/trading-brain/backtests/`.
-- **`institutional_strategies.py`** — Pure signal functions (no broker calls). Each function returns `pd.Series` of `{-1, 0, 1}` signals. Used by both the backtest runner and live launchers.
-
-### Strategy Signal Modules
-
-| Module | Content |
+| Resource | ID / Value |
 |---|---|
-| `institutional_strategies.py` | `nifty_ema_adx`, `banknifty_trend`, `silver_donchian`, `gold_ichimoku`, `crude_keltner`, `nifty_pivot_rsi`, `banknifty_rsi_mr` — pure signal functions |
-| `equity_orb.py` | `ORBRunner` — Opening Range Breakout for equities (RELIANCE/HDFC/TCS). ORB window 09:15–09:45 IST. |
-| `options_strategies.py` | `Nifty0DTERunner`, `BankNiftyICRunner` — options wrappers (signal_log mode; ATM strike computed from spot) |
+| Agent | `agent_011Ca3y5nKCbwCWLFEwssJUw` v7 |
+| Environment | `env_01NU3zD4h5U6SkuhW3PeZDfi` |
+| Vault (MCP bearer) | `vlt_011Ca4F7NbbaFTFZTuhrozuL` |
+| Vault credential | `vcrd_013CQ9YCZLSDXFxsnxHmrpEe` (`static_bearer` scoped to MCP URL) |
+| MCP URL | `https://from-wifi-nephew.ngrok-free.dev/mcp` (no trailing slash) |
+| MCP server name | `sksoo_trade_manager` |
+| EC2 instance | `i-0dc184f6e0d61e1cc` (magenta, t3.micro, ap-south-1) |
+| Elastic IP | **`13.206.130.193`** ← the SEBI-whitelisted IP |
+| ngrok static domain | `from-wifi-nephew.ngrok-free.dev` |
+| Bearer token (for MCP) | `~/sksoopenalgo/.mcp_bearer_token` on EC2 (mode 600) |
+| HMAC approval secret | `~/.sksoo_approval_secret` (Mac) ↔ `~/sksoopenalgo/.approval_secret` (EC2), mode 600 |
+| ntfy topic | `https://ntfy.sh/sksoo-alerts-2jdOIHYTHRI` (phone push for approvals + DD) |
 
-### Orchestration
+### Capital
 
-- **`regime_detector.py`** — `RegimeDetector().run()` returns `Regime` enum (TRENDING/MEAN_REVERTING/CHOPPY/UNKNOWN) from VIX + gap + ADX. Run at 09:10 IST before strategy selection.
-- **`portfolio_manager.py`** — `PortfolioManager(capital=20_00_000)`. Call `request_position()` before entry; `open()` / `close()` to track margin. Enforces per-strategy limits and overall kill switch.
-- **`strategy_suite_launcher_v2.py`** — Regime-aware launcher: maps regime → enabled strategy groups → iterates runners with portfolio gating.
+Current account balance (as of 2026-04-15): **₹20,88,107** (~₹20.88L).
+Principles document references ₹19,14,472 — updated baseline is higher.
 
-### Cherry-pick paper launcher
+## MCP Server Tools (all callable from the agent via namespaced names)
 
-**Canonical entrypoint**: `dhan_paper_launcher.py` (TOP-10 stack, no OpenAlgo). Prefer this in docs, cron, and health checks.
+All tools use naming convention `mcp__sksoo_trade_manager__<tool>`.
 
-`dhan_paper_launcher_YYYY_MM_DD.py` may exist as a thin **shim** for old bookmarks; implementation lives in `dhan_paper_launcher.py`.
+### READ tier (always callable, no gates)
+| Tool | Returns |
+|---|---|
+| `get_logs(strategy, lines)` | Tail of a strategy's log file |
+| `get_timers()` | `systemctl list-timers` output |
+| `get_positions()` | Live Dhan open positions |
+| `get_funds()` | Live Dhan fund limits |
+| `get_session_state()` | Contents of SESSION_STATE.md |
+| `get_risk_status()` | DD tier, kill-switch state, recent balance history |
+| `get_recent_audit(lines)` | Last N audit-log entries |
+| `get_approval_queue()` | Pending agent approval requests |
 
-- `run_scheduled_mode()` — APScheduler continuous mode (recommended)
-- `run_once()` — single-shot eval of current bar
-- `SessionState` wraps `TradeStateManager`; logs under `logs/paper_trades/`
+### WRITE-PAPER tier (guardrails 1-2-3-5)
+Writes are allowed when kill switch clear + DD tier OK + within rate limits.
+| Tool | Action |
+|---|---|
+| `disable_timer(strategy)` | Stop future triggers for a strategy |
+| `restart_timer(strategy)` | Re-enable + restart a timer |
+| `write_session_finding(block)` | Append SESSION_FINDINGS to SESSION_STATE.md |
+| `request_approval(action, reasoning, params)` | Queue a pending-approval for WRITE-LIVE action |
 
-### Obsidian Vault
+### WRITE-LIVE tier (requires human-signed HMAC approval token, 15-min expiry)
+| Tool | Action |
+|---|---|
+| `promote_to_live(strategy, action_id, approval_token)` | Remove `PAPER_TRADE=1` env → flip strategy to live mode |
+| `cancel_all_positions(action_id, approval_token)` | Market-order close every open Dhan position |
+| `clear_kill_switch(action_id, approval_token, reason)` | Reset the KILL_SWITCH file |
 
-`vaults/trading-brain/` is the knowledge layer:
-- `strategies/` — one `.md` per strategy with params, backtest metrics, edge thesis
-- `trades/` — auto-generated daily logs by `trade_state.py`
-- `backtests/` — backtest summaries from `backtest_vbt.py`
-- `state/orders/` — machine-readable JSON per session
+## Guardrail chain (every tool call passes through)
 
-## Dhan API Notes
+1. **Kill-switch** (`~/sksoopenalgo/KILL_SWITCH` file) — if present, refuses all writes
+2. **Rate limit** — per-tool token bucket (e.g. 1 `promote_to_live` per day)
+3. **Risk precondition** — checks DD tier, event-calendar blackout, deployed capital cap
+4. **Approval token** — HMAC-SHA256(secret, `action_id|issued_at`), 15-min expiry, single-use
+5. **Audit log** — append-only to `~/sksoopenalgo/agent_audit.log` + mirrored to Obsidian
 
-- Exchange segments: `NSE_EQ`, `NSE_FNO`, `MCX_COMM`, `BSE_EQ`, `BSE_FNO`, `IDX_I` (index quotes only)
-- Key security IDs: NIFTY=13 (IDX_I), BANKNIFTY=25 (IDX_I), SILVERMIC=466029 (MCX_COMM)
-- `get_ltp()` takes Dhan numeric `security_ids`, not ticker symbols
-- Token expires daily — refresh from Dhan portal and update `.env` each morning
+## Drawdown Circuit Breaker (independent of MCP / agent)
 
-## Backtest Promotion Gates
+`dd_monitor.service` polls Dhan fund_limits every 5 min (24/7), computes MTD drawdown, enforces:
+
+| Tier | Threshold | Action |
+|---|---|---|
+| WARN_CUT_25 | -5% MTD | Strategies read `SIZE_REDUCE_25` file → trade 75% size |
+| REDUCE_50 | -7% MTD | `SIZE_REDUCE_50` file → 50% size + MCP refuses new deploys |
+| HALT | -9% MTD | `KILL_SWITCH` file → all writes blocked + all timers disabled |
+
+Recovery above -5% auto-clears size-reduce flags. KILL_SWITCH requires human:
+```
+cd ~/sksoopenalgo && ./scripts/approve_action.py --clear-kill-switch --reason "investigated X"
+```
+
+## Deployed Strategies
+
+All 7 running in PAPER mode by default via systemd timers on EC2 (IST timezone).
+
+| Strategy | Archetype | Instrument | Schedule | Mode |
+|---|---|---|---|---|
+| `MCX_CRUDE_ST.py` | Supertrend(7,3) | CRUDEOIL | Mon–Fri every 5 min | PAPER |
+| `MCX_NATGAS_ST.py` | Supertrend(7,3) | NATGAS | Mon–Fri every 5 min | PAPER |
+| `VWAP_SBIN.py` | VWAP crossover | SBIN | Mon–Fri every 5 min | PAPER |
+| `VWAP_RELIANCE.py` | VWAP crossover | RELIANCE | Mon–Fri every 5 min | PAPER |
+| `VWAP_HDFCBANK.py` | VWAP crossover | HDFCBANK | Mon–Fri every 5 min | PAPER |
+| `EQ_04_JUNIORBEES_V8.py` | EMA(21/89)+ADX+RSI | JUNIORBEES | Mon–Fri hourly :20 | PAPER |
+| `MCX_GOLDM_MTF_v5.py` | 15m ST + 5m VWAP MTF | GOLDM | Mon–Fri every 5 min | PAPER |
+
+Each strategy checks its own session window (e.g. 09:20-15:15 for NSE equity) and exits early if outside. `PAPER_TRADE=1` env var forces paper mode.
+
+### Promoting to live (the SEBI-safe path)
+
+1. Run 30 paper sessions; confirm PF > 1.5 in logs.
+2. Agent calls `request_approval("promote_to_live", reasoning, {strategy, ...})`.
+3. ntfy push lands on your phone with the action_id.
+4. On Mac: `cd ~/sksoopenalgo && ./scripts/approve_action.py --id <ID>`. Review reasoning, type `y`.
+5. Script prints an HMAC token (valid 15 min).
+6. Paste `action_id` + `token` back to the agent session.
+7. Agent calls `promote_to_live(strategy, action_id, token)` → MCP verifies HMAC → removes `PAPER_TRADE=1` → systemd daemon-reload + timer restart → strategy is now live.
+
+## Session Runner Features
+
+`trade_manager_session.py` auto-injects at session start:
+- `indian_markets_lib.py` (500-line canonical indicators library with 38 Dhan security IDs)
+- `SESSION_STATE.md` (persistent agent memory between sessions)
+- **Live operational state** (pulled from EC2 via SSH): systemd timers, strategy log tails, Dhan positions+funds, drawdown tier
+- Vault bound to session via `vault_ids=[mcp_vault_id]` for MCP auth
+
+Obsidian integration: every session saves to `~/Documents/Obsidian Vault/Trade Manager/Sessions/YYYY-MM-DD <template>.md` with frontmatter + tags. `SESSION_FINDINGS` blocks auto-fan-out to Regime Log, Research Questions, Macro Snapshots, Failed Archetypes.
+
+## Critical file locations
+
+| Purpose | Path |
+|---|---|
+| Agent config (ids, versions) | `dhan_cloud_strategies/trade_manager_agent_config.json` |
+| Agent system prompt (v7) | `dhan_cloud_strategies/trade_manager_setup.py` `BASELINE_SYSTEM_PROMPT` |
+| Personal trading principles | `dhan_cloud_strategies/trade_manager_principles.md` |
+| Session runner | `dhan_cloud_strategies/trade_manager_session.py` |
+| Session memory | `dhan_cloud_strategies/SESSION_STATE.md` |
+| Canonical indicators library | `dhan_cloud_strategies/indian_markets_lib.py` |
+| EC2 strategy deploy | `scripts/deploy_to_ec2.sh` |
+| MCP server code | `scripts/mcp_server/server.py` |
+| MCP deploy to EC2 | `scripts/deploy_mcp_to_ec2.sh` |
+| Drawdown monitor | `scripts/dd_monitor/dd_monitor.py` |
+| Approval signing CLI | `scripts/approve_action.py` |
+| Live-state collector | `scripts/live_state/collect_live_state.py` |
+| Agent wiring | `scripts/wire_mcp_to_agent.py` |
+| Patch scripts | `scripts/fix_mcp_url.py`, `scripts/fix_mcp_permission_policy.py`, `scripts/attach_bearer_to_vault.py` |
+
+## Operational Commands
+
+### Regular operations
+```bash
+# Run an agent session (auto-injects live state + vault)
+cd ~/sksoopenalgo/dhan_cloud_strategies
+python3 trade_manager_session.py --template goldm_review
+
+# Deploy strategy changes to EC2
+cd ~/sksoopenalgo
+./scripts/deploy_to_ec2.sh --host 13.206.130.193 --key ~/.ssh/openalgo-ec2-20260402-215320.pem
+
+# Update MCP server / dd_monitor on EC2
+./scripts/deploy_mcp_to_ec2.sh --host 13.206.130.193 --key ~/.ssh/openalgo-ec2-20260402-215320.pem --ntfy-topic sksoo-alerts-2jdOIHYTHRI
+```
+
+### Approval workflow
+```bash
+# Check pending approvals raised by the agent
+./scripts/approve_action.py --list
+
+# Sign an approval + get the token to hand back to agent
+./scripts/approve_action.py --id <action_id> --copy
+
+# Emergency: clear KILL_SWITCH
+./scripts/approve_action.py --clear-kill-switch --reason "fixed root cause X"
+```
+
+### Agent management
+```bash
+# Update system prompt (pushes a new agent version)
+python3 dhan_cloud_strategies/trade_manager_setup.py
+
+# See all past agent versions
+python3 dhan_cloud_strategies/trade_manager_setup.py --list-versions
+
+# Archive the agent when superseded
+python3 dhan_cloud_strategies/trade_manager_setup.py --archive
+```
+
+### Debugging
+```bash
+# SSH to EC2 and tail a log
+ssh -i ~/.ssh/openalgo-ec2-20260402-215320.pem ec2-user@13.206.130.193 \
+  'tail -f ~/sksoopenalgo/logs/mcx_crude_st.log'
+
+# Watch agent audit log in real time
+ssh -i ~/.ssh/openalgo-ec2-20260402-215320.pem ec2-user@13.206.130.193 \
+  'tail -f ~/sksoopenalgo/agent_audit.log'
+
+# Verify box IP (must equal 13.206.130.193)
+ssh -i ~/.ssh/openalgo-ec2-20260402-215320.pem ec2-user@13.206.130.193 \
+  'curl -s https://ifconfig.me'
+
+# Verify all systemd services healthy
+ssh -i ~/.ssh/openalgo-ec2-20260402-215320.pem ec2-user@13.206.130.193 \
+  'systemctl is-active mcp_server.service ngrok.service dd_monitor.timer'
+```
+
+## Backtest Promotion Gates (unchanged)
 
 | Gate | Threshold |
 |---|---|
-| Profit Factor | ≥ 1.5 |
+| Profit Factor | ≥ 2.0 |
 | Sharpe Ratio | ≥ 2.0 |
 | Win Rate | ≥ 45% |
-| Max Drawdown | ≤ 20% |
+| Max Drawdown | ≤ 10% |
 | Min Trades | ≥ 50 |
 
-Run with 365-day lookback for meaningful sample size. Note: yfinance caps 15m data at ~60 days — use Dhan historical API for sub-hourly strategies.
+Plus paper-first (≥ 30 paper sessions), walk-forward W1/W2/W3 individually ≥ 1.5, Monte Carlo p5 DD ≤ 12%.
 
-## Running Tests / Backtests
+## Dhan API Notes (unchanged)
 
-```bash
-# Syntax check any module
-python3 -m py_compile <file>.py
-
-# Full backtest suite (365 days, all strategies)
-python3 backtest_vbt.py --all --days 365
-
-# Single strategy backtest
-python3 backtest_vbt.py --strategy silver_donchian --days 365
-
-# Backtest a specific strategy module function
-python3 -c "
-from institutional_strategies import silver_donchian, fetch_yfinance
-df = fetch_yfinance('SI=F', '1h', 365)
-signals = silver_donchian(df)
-print(signals.value_counts())
-"
-```
-
-## Key Patterns
-
-**Adding a new strategy runner** (to a daily launcher):
-1. Add config dict entry to `STRATEGIES`
-2. Create a runner class with `fetch_data()`, `compute_signal()`, `_qty()`, `run_bar()`, `square_off()`
-3. All exits compare close to ATR-based SL/TP computed from `entry_price`
-4. P&L is tracked via `_session.update_pnl(sign * (close - entry_price) * qty * lot_multiplier, sid)`
-5. Add to scheduler in `run_scheduled_mode()`
-
-**Signal convention** in `institutional_strategies.py`: functions return `pd.Series` of `{1: LONG, -1: SHORT, 0: FLAT}` with `shift(1)` applied (no look-ahead).
+- Exchange segments: `NSE_EQ`, `NSE_FNO`, `MCX_COMM`, `BSE_EQ`, `BSE_FNO`, `IDX_I`
+- Key security IDs: NIFTY=13 (IDX_I), BANKNIFTY=25 (IDX_I), SBIN=11536 (NSE_EQ)
+- MCX security IDs change at each monthly rollover — update in strategy file
+- `get_ltp()` takes Dhan numeric `security_ids`, not ticker symbols
+- Dhan token: **manually renewed daily** via Dhan portal; pushed to `~/.dhan.env` on EC2 (mode 600)
