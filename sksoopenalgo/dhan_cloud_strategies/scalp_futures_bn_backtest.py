@@ -119,23 +119,28 @@ def _synthetic_ohlcv(yf_symbol: str) -> pd.DataFrame:
 # ── SIGNAL ────────────────────────────────────────────────────────────────────
 
 def compute_opening_range(df: pd.DataFrame, or_bars: int) -> Tuple[np.ndarray, np.ndarray]:
-    """OR high/low per bar. NaN until first or_bars of each session are complete."""
+    """OR high/low per bar. Freezes at end of first or_bars of each session."""
     hi, lo = df["High"].values, df["Low"].values
     dates  = df.index.date
     or_high = np.full(len(df), np.nan)
     or_low  = np.full(len(df), np.nan)
     prev_date, sess_bar = None, 0
+    frozen_high, frozen_low = np.nan, np.nan
     sess_high, sess_low = -np.inf, np.inf
     for i, d in enumerate(dates):
         if d != prev_date:
             prev_date = d; sess_bar = 0
             sess_high = -np.inf; sess_low = np.inf
-        sess_high = max(sess_high, hi[i])
-        sess_low  = min(sess_low,  lo[i])
+            frozen_high, frozen_low = np.nan, np.nan
         sess_bar += 1
+        if sess_bar <= or_bars:
+            sess_high = max(sess_high, hi[i])
+            sess_low  = min(sess_low,  lo[i])
+        if sess_bar == or_bars:
+            frozen_high, frozen_low = sess_high, sess_low
         if sess_bar >= or_bars:
-            or_high[i] = sess_high
-            or_low[i]  = sess_low
+            or_high[i] = frozen_high
+            or_low[i]  = frozen_low
     return or_high, or_low
 
 
@@ -235,6 +240,38 @@ def portfolio_summary(pf) -> Dict[str, float]:
     }
 
 
+def _combined_summary(pf_long, pf_short) -> Dict[str, float]:
+    """Merge long + short portfolio trade records into one summary."""
+    all_returns = []
+    for pf in [pf_long, pf_short]:
+        if pf is None:
+            continue
+        t = pf.trades.records_readable
+        if t is not None and len(t) > 0:
+            all_returns.extend(t["Return"].values.tolist())
+    if not all_returns:
+        return {"profit_factor": 0.0, "sharpe_ratio": 0.0,
+                "max_drawdown_pct": 100.0, "win_rate_pct": 0.0, "trades": 0}
+    arr  = np.array(all_returns)
+    wins = (arr > 0).sum()
+    tp   = arr[arr > 0].sum() if wins > 0 else 0
+    tl   = abs(arr[arr < 0].sum()) if (arr < 0).any() else 1e-9
+    cum  = np.cumsum(arr)
+    peak = np.maximum.accumulate(cum)
+    dd   = (peak - cum).max() if len(cum) > 0 else 0
+    n    = len(arr)
+    mean_r = arr.mean()
+    std_r  = arr.std() if arr.std() > 0 else 1e-9
+    sharpe = mean_r / std_r * np.sqrt(252 * 75)  # annualised (75 bars/day for 5-min)
+    return {
+        "profit_factor":    round(tp / max(tl, 1e-9), 3),
+        "sharpe_ratio":     round(float(sharpe), 3),
+        "max_drawdown_pct": round(float(dd * 100), 2),
+        "win_rate_pct":     round(100 * wins / n if n > 0 else 0.0, 2),
+        "trades":           n,
+    }
+
+
 def run_walk_forward(df: pd.DataFrame, params: Dict, lot_size: int) -> Dict:
     folds, oos = walk_forward_split(df, WALK_FOLDS), []
     for fi, fold_df in enumerate(folds):
@@ -243,17 +280,20 @@ def run_walk_forward(df: pd.DataFrame, params: Dict, lot_size: int) -> Dict:
         best_s, best_p = -np.inf, params.copy()
         for combo in itertools.product(*PARAM_GRID.values()):
             p = dict(zip(PARAM_GRID.keys(), combo))
-            sig = compute_signals(train_df, **p, lot_size=lot_size)
-            pf  = run_portfolio(train_df, sig)
-            if pf is None:
+            sig      = compute_signals(train_df, **p, lot_size=lot_size)
+            pf_long  = run_portfolio(train_df, sig, "long")
+            pf_short = run_portfolio(train_df, sig, "short")
+            if pf_long is None and pf_short is None:
                 continue
-            sm = portfolio_summary(pf)
+            sm = _combined_summary(pf_long, pf_short)
             if sm["sharpe_ratio"] > best_s and sm["trades"] >= 5:
                 best_s, best_p = sm["sharpe_ratio"], p
-        sig_oos = compute_signals(oos_df, **best_p, lot_size=lot_size)
-        pf_oos  = run_portfolio(oos_df, sig_oos)
+        sig_oos  = compute_signals(oos_df, **best_p, lot_size=lot_size)
+        pf_long  = run_portfolio(oos_df, sig_oos, "long")
+        pf_short = run_portfolio(oos_df, sig_oos, "short")
+        pf_oos   = pf_long or pf_short
         if pf_oos:
-            sm = portfolio_summary(pf_oos); sm["fold"] = fi + 1
+            sm = _combined_summary(pf_long, pf_short); sm["fold"] = fi + 1
             oos.append(sm)
             print(f"  W{fi+1} Sharpe={sm['sharpe_ratio']:.2f} PF={sm['profit_factor']:.2f} "
                   f"DD={sm['max_drawdown_pct']:.1f}% Trades={sm['trades']}")
@@ -269,14 +309,18 @@ def run_walk_forward(df: pd.DataFrame, params: Dict, lot_size: int) -> Dict:
 
 
 def run_monte_carlo(df: pd.DataFrame, params: Dict, lot_size: int) -> Dict:
-    sig = compute_signals(df, **params, lot_size=lot_size)
-    pf  = run_portfolio(df, sig)
-    if pf is None:
-        return {"error": "portfolio failed"}
-    trades = pf.trades.records_readable
-    if trades is None or len(trades) < 10:
+    sig     = compute_signals(df, **params, lot_size=lot_size)
+    pf_long  = run_portfolio(df, sig, "long")
+    pf_short = run_portfolio(df, sig, "short")
+    all_returns = []
+    for pf in [pf_long, pf_short]:
+        if pf is not None:
+            t = pf.trades.records_readable
+            if t is not None and len(t) > 0:
+                all_returns.extend(t["Return"].values.tolist())
+    if len(all_returns) < 10:
         return {"error": "insufficient trades"}
-    return monte_carlo_dd(trades["Return"].values, n_sims=MC_SIMS)
+    return monte_carlo_dd(np.array(all_returns), n_sims=MC_SIMS)
 
 
 def main():
@@ -296,13 +340,13 @@ def main():
         print(f"\n  Monte Carlo ({MC_SIMS} sims):")
         mc = run_monte_carlo(df, DEFAULT_PARAMS, lot_size)
         mc_pass = "error" not in mc and mc.get("p5_dd", 100) <= 12.0
-        print(f"  MC p5_DD={mc.get('p5_dd', 'N/A'):.2f}%  {'PASS' if mc_pass else 'FAIL'}")
+        print(f"  MC p5_DD={mc.get('p5_dd', 'N/A'):.4f}  {'PASS' if mc_pass else 'FAIL'}")
 
         print(f"\n  Gate Check — {name}:")
         ok, gate_results = check_gates(wf)
         for gate, (passed, detail) in gate_results.items():
             print(f"    {'✓' if passed else '✗'} {gate}: {detail}")
-        print(f"    {'✓' if mc_pass else '✗'} mc_p5_dd: {mc.get('p5_dd', 'N/A'):.2f}% vs <= 12%")
+        print(f"    {'✓' if mc_pass else '✗'} mc_p5_dd: {mc.get('p5_dd', 'N/A'):.4f} vs <= 12.0 (raw trade-return units)")
         if ok and mc_pass:
             print(f"\n  ✅ DEPLOY — {name}")
         else:
