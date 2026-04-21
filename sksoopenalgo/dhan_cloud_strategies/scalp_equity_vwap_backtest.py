@@ -43,7 +43,7 @@ UNIVERSE: List[str] = [
 
 CAPITAL        = 2_088_107.0
 RISK_PER_TRADE = 0.006
-INTERVAL       = "3m"
+INTERVAL       = "5m"   # yfinance doesn't support 3m; 5m is closest available proxy
 PERIOD         = "60d"
 ENTRY_START    = (9, 30)
 ENTRY_CUTOFF   = (14, 45)
@@ -51,19 +51,22 @@ SQUARE_OFF_HR  = (15, 5)
 WALK_FOLDS     = 3
 MC_SIMS        = 1200
 
-PARAM_GRID: Dict[str, Sequence] = {
-    "band_sigma":   [1.2, 1.5, 1.8],
-    "delta_window": [3, 5, 7],
-    "delta_low":    [0.30, 0.35, 0.40],
-    "delta_high":   [0.60, 0.65, 0.70],
-    "vol_window":   [15, 20, 25],
-    "sl_atr":       [0.4, 0.5, 0.6],
-    "tp_atr":       [1.2, 1.5, 2.0],
-}
 DEFAULT_PARAMS: Dict[str, float] = {
     "band_sigma": 1.5, "delta_window": 5, "delta_low": 0.35,
     "delta_high": 0.65, "vol_window": 20, "sl_atr": 0.5, "tp_atr": 1.5,
 }
+PARAM_GRID: Dict[str, Sequence] = (
+    {k: [v] for k, v in DEFAULT_PARAMS.items()}
+    if os.environ.get("QUICK") else {
+        "band_sigma":   [1.2, 1.5, 1.8],
+        "delta_window": [3, 5, 7],
+        "delta_low":    [0.30, 0.35, 0.40],
+        "delta_high":   [0.60, 0.65, 0.70],
+        "vol_window":   [15, 20, 25],
+        "sl_atr":       [0.4, 0.5, 0.6],
+        "tp_atr":       [1.2, 1.5, 2.0],
+    }
+)
 
 
 # ── DATA ──────────────────────────────────────────────────────────────────────
@@ -75,6 +78,8 @@ def fetch_data(yf_symbol: str) -> pd.DataFrame:
         if df is None or len(df) < 100:
             raise ValueError("insufficient bars")
         df = df[["Open", "High", "Low", "Close", "Volume"]].dropna()
+        if isinstance(df.columns, pd.MultiIndex):
+            df.columns = df.columns.get_level_values(0)
         if df.index.tzinfo is None:
             df.index = df.index.tz_localize("Asia/Kolkata")
         else:
@@ -87,10 +92,10 @@ def fetch_data(yf_symbol: str) -> pd.DataFrame:
 
 
 def _synthetic_ohlcv(yf_symbol: str) -> pd.DataFrame:
-    n_days, bars_per_day = 60, 125  # 60 days x 125 bars of 3-min
+    n_days, bars_per_day = 60, 75   # 60 days x 75 bars of 5-min (09:15–15:30)
     n = n_days * bars_per_day
     base = 2500.0
-    daily_vol, dt_factor = 0.014, 3 / 375
+    daily_vol, dt_factor = 0.014, 5 / 375
     rng = np.random.default_rng(abs(hash(yf_symbol)) % (2 ** 32))
     ret   = rng.normal(0.00008, daily_vol * math.sqrt(dt_factor), n)
     close = base * np.cumprod(1 + ret)
@@ -102,7 +107,7 @@ def _synthetic_ohlcv(yf_symbol: str) -> pd.DataFrame:
     vol   = rng.lognormal(12, 0.5, n).astype(int)
     dates = pd.date_range("2025-07-01", periods=n_days, freq="B")
     idx = [
-        pd.Timestamp(d.year, d.month, d.day, 9, 15) + pd.Timedelta(minutes=3 * m)
+        pd.Timestamp(d.year, d.month, d.day, 9, 15) + pd.Timedelta(minutes=5 * m)
         for d in dates for m in range(bars_per_day)
     ]
     idx = pd.DatetimeIndex(idx).tz_localize("Asia/Kolkata")
@@ -118,14 +123,14 @@ def compute_vwap_bands(
     df: pd.DataFrame, vol_window: int, band_sigma: float
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     vwap_arr  = vwap(df)
-    deviation = df["Close"].values - vwap_arr
-    sigma     = pd.Series(deviation).rolling(vol_window, min_periods=1).std().values
+    deviation = df["Close"].values.ravel() - vwap_arr
+    sigma     = pd.Series(deviation).rolling(vol_window, min_periods=1).std().values.ravel()
     return vwap_arr, vwap_arr + band_sigma * sigma, vwap_arr - band_sigma * sigma
 
 
 def compute_volume_delta(df: pd.DataFrame, delta_window: int) -> np.ndarray:
-    close, open_ = df["Close"].values, df["Open"].values
-    volume = df["Volume"].values.astype(float)
+    close, open_ = df["Close"].values.ravel(), df["Open"].values.ravel()
+    volume = df["Volume"].values.ravel().astype(float)
     up_vol = np.where(close > open_, volume, 0.0)
     return (
         pd.Series(up_vol).rolling(delta_window, min_periods=1).sum()
@@ -140,12 +145,21 @@ def _in_session(df: pd.DataFrame) -> np.ndarray:
     return (bar_min >= start_min) & (bar_min < cut_min)
 
 
+def _first_per_session(signal: np.ndarray, dates: np.ndarray) -> np.ndarray:
+    """Keep only the first True entry per calendar date."""
+    result, seen = np.zeros(len(signal), dtype=bool), set()
+    for i, (s, d) in enumerate(zip(signal, dates)):
+        if s and d not in seen:
+            result[i] = True; seen.add(d)
+    return result
+
+
 def compute_signals(
     df: pd.DataFrame,
     band_sigma: float, delta_window: int, delta_low: float, delta_high: float,
     vol_window: int, sl_atr: float, tp_atr: float,
 ) -> Dict[str, np.ndarray]:
-    close     = df["Close"].values
+    close     = df["Close"].values.ravel()
     vwap_arr, upper, lower = compute_vwap_bands(df, vol_window, band_sigma)
     delta     = compute_volume_delta(df, delta_window)
     atr_v     = atr(df, 14)
@@ -157,8 +171,8 @@ def compute_signals(
     follow_long  = (close > vwap_arr) & (prev_close <= vwap_arr) & (delta > delta_high - 0.1)
     follow_short = (close < vwap_arr) & (prev_close >= vwap_arr) & (delta < delta_low + 0.1)
 
-    entries_long  = (fade_long  | follow_long)  & in_sess
-    entries_short = (fade_short | follow_short) & in_sess
+    entries_long  = _first_per_session((fade_long  | follow_long)  & in_sess, df.index.date)
+    entries_short = _first_per_session((fade_short | follow_short) & in_sess, df.index.date)
 
     sq_hr, sq_min = SQUARE_OFF_HR
     sq_mask = (df.index.hour == sq_hr) & (df.index.minute >= sq_min)
@@ -189,7 +203,7 @@ def run_portfolio(df: pd.DataFrame, sig: Dict, direction: str = "long"):
             close=df["Close"], entries=entries, exits=exits,
             sl_stop=sig["sl_pct"], tp_stop=sig["tp_pct"],
             size=sig["size"], size_type="amount",
-            fees=TOTAL_RT_COST / 2, init_cash=CAPITAL, freq="3T",
+            fees=TOTAL_RT_COST / 2, init_cash=CAPITAL, freq="5T",
         )
     except Exception as e:
         print(f"  portfolio error: {e}"); return None
@@ -217,7 +231,7 @@ def _combined_summary(pf_long, pf_short) -> Dict[str, float]:
     n    = len(arr)
     mean_r = arr.mean()
     std_r  = arr.std() if arr.std() > 0 else 1e-9
-    sharpe = mean_r / std_r * np.sqrt(252 * 125)  # annualised (125 bars/day for 3-min)
+    sharpe = mean_r / std_r * np.sqrt(252 * 75)   # annualised (75 bars/day for 5-min)
     return {
         "profit_factor":    round(tp / max(tl, 1e-9), 3),
         "sharpe_ratio":     round(float(sharpe), 3),
@@ -294,13 +308,15 @@ def main():
         print(f"\n  Monte Carlo ({MC_SIMS} sims):")
         mc = run_monte_carlo(df, DEFAULT_PARAMS)
         mc_pass = "error" not in mc and mc.get("p5_dd", 100) <= 12.0
-        print(f"  MC p5_DD={mc.get('p5_dd', 'N/A'):.4f}  {'PASS' if mc_pass else 'FAIL'}")
+        mc_p5   = mc.get("p5_dd", float("nan"))
+        mc_str  = f"{mc_p5:.4f}" if not np.isnan(mc_p5) else "N/A"
+        print(f"  MC p5_DD={mc_str}  {'PASS' if mc_pass else 'FAIL'}")
 
         print(f"\n  Gate Check — {name}:")
         ok, gate_results = check_gates(wf)
         for gate, (passed, detail) in gate_results.items():
             print(f"    {'✓' if passed else '✗'} {gate}: {detail}")
-        print(f"    {'✓' if mc_pass else '✗'} mc_p5_dd: {mc.get('p5_dd', 'N/A'):.4f} vs <= 12.0 (raw trade-return units)")
+        print(f"    {'✓' if mc_pass else '✗'} mc_p5_dd: {mc_str} vs <= 12.0 (raw trade-return units)")
         if ok and mc_pass:
             print(f"  ✅ DEPLOY — {name}")
         else:

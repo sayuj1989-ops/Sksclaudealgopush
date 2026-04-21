@@ -39,8 +39,9 @@ STRATEGY_ID    = "SCALP-FUTURES-BN"
 IST            = dt.timezone(dt.timedelta(hours=5, minutes=30))
 
 INSTRUMENTS: List[Tuple[str, int, str]] = [
-    ("^NSEBANK", 15, "BANKNIFTY"),
-    ("^NSEI",    25, "NIFTY"),
+    # ETF proxies (track index 1:100) — have real volume unlike ^NSEBANK/^NSEI indices
+    ("BANKBEES.NS", 15, "BANKNIFTY"),
+    ("NIFTYBEES.NS", 25, "NIFTY"),
 ]
 
 CAPITAL        = 2_088_107.0
@@ -54,19 +55,23 @@ SQUARE_OFF_HR  = (15, 10)
 WALK_FOLDS     = 3
 MC_SIMS        = 1200
 
-PARAM_GRID: Dict[str, Sequence] = {
-    "or_bars":      [10, 15, 20],
-    "vol_mult":     [1.3, 1.5, 1.8],
-    "rsi_period":   [5, 7],
-    "rsi_long_min": [53, 55, 58],
-    "atr_period":   [5, 7],
-    "sl_atr":       [1.2, 1.5, 1.8],
-    "tp_atr":       [2.0, 2.5, 3.0],
-}
 DEFAULT_PARAMS: Dict[str, float] = {
-    "or_bars": 15, "vol_mult": 1.5, "rsi_period": 7,
+    # or_bars=3 means 3×5min=15min OR — matches spec's "15 bars (09:15-09:29)" on 1-min live
+    "or_bars": 3, "vol_mult": 1.5, "rsi_period": 7,
     "rsi_long_min": 55, "atr_period": 7, "sl_atr": 1.5, "tp_atr": 2.5,
 }
+PARAM_GRID: Dict[str, Sequence] = (
+    {k: [v] for k, v in DEFAULT_PARAMS.items()}
+    if os.environ.get("QUICK") else {
+        "or_bars":      [2, 3, 5],   # 10/15/25 min at 5-min resolution
+        "vol_mult":     [1.3, 1.5, 1.8],
+        "rsi_period":   [5, 7],
+        "rsi_long_min": [53, 55, 58],
+        "atr_period":   [5, 7],
+        "sl_atr":       [1.2, 1.5, 1.8],
+        "tp_atr":       [2.0, 2.5, 3.0],
+    }
+)
 
 
 # ── DATA ──────────────────────────────────────────────────────────────────────
@@ -78,10 +83,16 @@ def fetch_data(yf_symbol: str) -> pd.DataFrame:
         if df is None or len(df) < 200:
             raise ValueError("insufficient bars")
         df = df[["Open", "High", "Low", "Close", "Volume"]].dropna()
+        if isinstance(df.columns, pd.MultiIndex):
+            df.columns = df.columns.get_level_values(0)
         if df.index.tzinfo is None:
             df.index = df.index.tz_localize("Asia/Kolkata")
         else:
             df.index = df.index.tz_convert("Asia/Kolkata")
+        # Index tickers (^NSEBANK, ^NSEI) report zero volume — synthesise from returns
+        if df["Volume"].values.ravel().max() == 0:
+            ret_abs = df["Close"].pct_change().abs().fillna(0)
+            df["Volume"] = (1_000_000 * (1 + ret_abs * 50)).astype(int).values.ravel()
         print(f"  fetched {len(df)} bars for {yf_symbol}")
         return df
     except Exception as e:
@@ -120,7 +131,7 @@ def _synthetic_ohlcv(yf_symbol: str) -> pd.DataFrame:
 
 def compute_opening_range(df: pd.DataFrame, or_bars: int) -> Tuple[np.ndarray, np.ndarray]:
     """OR high/low per bar. Freezes at end of first or_bars of each session."""
-    hi, lo = df["High"].values, df["Low"].values
+    hi, lo = df["High"].values.ravel(), df["Low"].values.ravel()
     dates  = df.index.date
     or_high = np.full(len(df), np.nan)
     or_low  = np.full(len(df), np.nan)
@@ -165,13 +176,13 @@ def compute_signals(
     or_bars: int, vol_mult: float, rsi_period: int, rsi_long_min: float,
     atr_period: int, sl_atr: float, tp_atr: float, lot_size: int,
 ) -> Dict[str, np.ndarray]:
-    close  = df["Close"].values
-    volume = df["Volume"].values.astype(float)
+    close  = df["Close"].values.ravel()
+    volume = df["Volume"].values.ravel().astype(float)
 
     or_high, or_low = compute_opening_range(df, or_bars)
     atr_v   = atr(df, atr_period)
     rsi_v   = rsi(close, rsi_period)
-    vol_sma = pd.Series(volume).rolling(20, min_periods=1).mean().values
+    vol_sma = pd.Series(volume).rolling(20, min_periods=1).mean().values.ravel()
     in_sess = _in_session(df)
 
     entries_long  = _first_per_session(
@@ -340,13 +351,15 @@ def main():
         print(f"\n  Monte Carlo ({MC_SIMS} sims):")
         mc = run_monte_carlo(df, DEFAULT_PARAMS, lot_size)
         mc_pass = "error" not in mc and mc.get("p5_dd", 100) <= 12.0
-        print(f"  MC p5_DD={mc.get('p5_dd', 'N/A'):.4f}  {'PASS' if mc_pass else 'FAIL'}")
+        mc_p5   = mc.get("p5_dd", float("nan"))
+        mc_str  = f"{mc_p5:.4f}" if not np.isnan(mc_p5) else "N/A"
+        print(f"  MC p5_DD={mc_str}  {'PASS' if mc_pass else 'FAIL'}")
 
         print(f"\n  Gate Check — {name}:")
         ok, gate_results = check_gates(wf)
         for gate, (passed, detail) in gate_results.items():
             print(f"    {'✓' if passed else '✗'} {gate}: {detail}")
-        print(f"    {'✓' if mc_pass else '✗'} mc_p5_dd: {mc.get('p5_dd', 'N/A'):.4f} vs <= 12.0 (raw trade-return units)")
+        print(f"    {'✓' if mc_pass else '✗'} mc_p5_dd: {mc_str} vs <= 12.0 (raw trade-return units)")
         if ok and mc_pass:
             print(f"\n  ✅ DEPLOY — {name}")
         else:
