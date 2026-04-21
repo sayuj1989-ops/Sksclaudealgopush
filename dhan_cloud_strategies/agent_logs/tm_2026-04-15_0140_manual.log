@@ -1,0 +1,50 @@
+Here is the complete enumeration of every tool in my registry:
+
+---
+
+## MCP Tools (Trade Manager Server)
+
+| # | Exact Tool Name | Purpose |
+|---|----------------|---------|
+| 1 | `mcp__sksoo_trade_manager__get_logs` | Tail last N lines of a strategy's log |
+| 2 | `mcp__sksoo_trade_manager__get_timers` | Return systemd timer status for all strategies |
+| 3 | `mcp__sksoo_trade_manager__get_positions` | Current open positions from Dhan |
+| 4 | `mcp__sksoo_trade_manager__get_funds` | Current account funds (balance, margin) from Dhan |
+| 5 | `mcp__sksoo_trade_manager__get_session_state` | Read SESSION_STATE.md (deployed metrics, failed archetypes, open questions) |
+| 6 | `mcp__sksoo_trade_manager__get_risk_status` | Current risk state: DD tier, deployed capital, kill switch, active size-reductions |
+| 7 | `mcp__sksoo_trade_manager__get_recent_audit` | Last N audit-log entries (every tool call the agent made) |
+| 8 | `mcp__sksoo_trade_manager__get_approval_queue` | List pending approval requests this agent has raised |
+| 9 | `mcp__sksoo_trade_manager__disable_timer` | Disable a strategy timer (stop future triggers) — reversible |
+| 10 | `mcp__sksoo_trade_manager__restart_timer` | Re-enable + restart a strategy timer |
+| 11 | `mcp__sksoo_trade_manager__write_session_finding` | Append a SESSION_FINDINGS block to SESSION_STATE.md |
+| 12 | `mcp__sksoo_trade_manager__request_approval` | Create a pending approval request (human signs via approve_action.py) |
+| 13 | `mcp__sksoo_trade_manager__promote_to_live` | Promote a strategy from paper → live mode (requires approval token) |
+| 14 | `mcp__sksoo_trade_manager__cancel_all_positions` | **EMERGENCY:** cancel all open positions via Dhan (requires approval) |
+| 15 | `mcp__sksoo_trade_manager__clear_kill_switch` | Clear the KILL_SWITCH file (requires approval) |
+
+---
+
+## General-Purpose Tools
+
+| # | Exact Tool Name | Purpose |
+|---|----------------|---------|
+| 16 | `bash` | Execute shell commands (builds, scripts, package managers, git, process mgmt) |
+| 17 | `edit` | Targeted string-replacement edit within a file |
+| 18 | `read` | Read file contents (text, images, PDFs) with optional line range |
+| 19 | `write` | Write/create a file (full overwrite), including parent directories |
+| 20 | `glob` | Fast file pattern matching (e.g. `**/*.py`) — returns matching paths |
+| 21 | `grep` | Ripgrep-powered regex search across files (content, file list, or count modes) |
+| 22 | `web_search` | Internet search — returns up-to-date web results |
+| 23 | `web_fetch` | Fetch contents of a specific URL (web page or PDF) |
+
+---
+
+**Total: 23 tools** — 15 MCP trade-manager tools + 8 general-purpose tools.
+
+### Quick Classification
+
+- **Read-only / safe:** `get_logs`, `get_timers`, `get_positions`, `get_funds`, `get_session_state`, `get_risk_status`, `get_recent_audit`, `get_approval_queue`, `read`, `glob`, `grep`, `web_search`, `web_fetch`
+- **Write / side-effect (safe):** `disable_timer`, `restart_timer`, `write_session_finding`, `request_approval`, `bash`, `edit`, `write`
+- **Require human approval token:** `promote_to_live`, `cancel_all_positions`, `clear_kill_switch`
+
+Nothing executed — just the inventory as requested.

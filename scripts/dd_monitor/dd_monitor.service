@@ -1,0 +1,14 @@
+[Unit]
+Description=sksoopenalgo drawdown circuit breaker (independent safety net)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ec2-user
+WorkingDirectory=/home/ec2-user/sksoopenalgo
+ExecStart=/home/ec2-user/sksoopenalgo/venv/bin/python3 \
+          /home/ec2-user/sksoopenalgo/scripts/dd_monitor/dd_monitor.py
+StandardOutput=append:/home/ec2-user/sksoopenalgo/logs/dd_monitor.log
+StandardError=append:/home/ec2-user/sksoopenalgo/logs/dd_monitor.log
+TimeoutStartSec=30

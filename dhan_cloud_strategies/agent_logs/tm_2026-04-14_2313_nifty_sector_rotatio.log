@@ -1,0 +1,215 @@
+
+[Tool: write]
+
+[Tool: write]
+
+[Tool result] File created: /tmp/indian_markets_lib.py
+
+[Tool result] File created: /tmp/SESSION_STATE.md
+
+[Tool: bash]
+
+[Tool: bash]
+
+[Tool: web_search]
+
+[Tool: web_search]
+
+[Tool: web_search]
+
+[Tool result] lib OK 38 IDs 
+
+[Tool ERROR]   error: subprocess-exited-with-error      × python setup.py bdist_wheel did not run successfully.   │ exit code: 1   ╰─> [71 lines of output]       running bdist_wheel       running build       running build_py       creating build       creating build/lib       creating build/lib/multitasking       copying multitasking/__init__.py -> build/lib/multitasking       /usr/lib/python3/dist-packages/setuptools/_distutils/cmd.py:66: SetuptoolsDeprecationWarning: setup.py install is deprecated.       !
+
+[Tool result] 
+
+[Tool result] 
+
+[Tool result] 
+
+[Tool: bash]
+
+[Tool: web_search]
+
+[Tool: web_search]
+
+[Tool result]       [end of output]      note: This error originates from a subprocess, and is likely not a problem with pip.   ERROR: Failed building wheel for multitasking ERROR: Could not build wheels for multitasking, which is required to install pyproject.toml-based projects 
+
+[Tool result] 
+
+[Tool result] 
+
+[Tool: bash]
+
+[Tool ERROR] WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv yfinance 1.2.2 requires multitasking>=0.0.7, which is not installed. yfinance 1.2.2 requires pytz>=2022.5, which is not installed. WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager. It is recommend
+
+[Tool: bash]
+
+[Tool ERROR] Traceback (most recent call last):   File "<string>", line 1, in <module>   File "/usr/local/lib/python3.11/dist-packages/yfinance/__init__.py", line 23, in <module>     from .search import Search   File "/usr/local/lib/python3.11/dist-packages/yfinance/search.py", line 27, in <module>     from .data import YfData   File "/usr/local/lib/python3.11/dist-packages/yfinance/data.py", line 6, in <module>     from curl_cffi import requests ModuleNotFoundError: No module named 'curl_cffi'  yfinance 1.2
+
+[Tool: bash]
+
+[Tool ERROR] /root/.local/lib/python3.11/site-packages/requests/__init__.py:113: RequestsDependencyWarning: urllib3 (2.6.3) or chardet (7.3.0)/charset_normalizer (3.4.6) doesn't match a supported version!   warnings.warn( Traceback (most recent call last):   File "<string>", line 1, in <module>   File "/usr/local/lib/python3.11/dist-packages/yfinance/__init__.py", line 27, in <module>     from .tickers import Tickers   File "/usr/local/lib/python3.11/dist-packages/yfinance/tickers.py", line 24, in <module>  
+
+[Tool: bash]
+
+[Tool ERROR] WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv /root/.local/lib/python3.11/site-packages/requests/__init__.py:113: RequestsDependencyWarning: urllib3 (2.6.3) or chardet (7.3.0)/charset_normalizer (3.4.6) doesn't match a supported version!   warnings.warn( Traceback (most recent call last):   File "<string>", line 1, in <mod
+
+[Tool: bash]
+
+[Tool ERROR] ERROR: pip's dependency resolver does not currently take into account all the packages that are installed. This behaviour is the source of the following dependency conflicts. yfinance 0.2.31 requires multitasking>=0.0.7, which is not installed. WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv /root/.local/lib/python3.11/site-
+
+[Tool: bash]
+
+[Tool result] yfinance OK: 0.2.31  /root/.local/lib/python3.11/site-packages/requests/__init__.py:113: RequestsDependencyWarning: urllib3 (2.6.3) or chardet (7.3.0)/charset_normalizer (3.4.6) doesn't match a supported version!   warnings.warn( 
+Now let me run the full sector rotation analysis with all 10 Nifty sectoral indices:
+
+[Tool: bash]
+
+[Tool result] ================================================================================ NIFTY SECTORAL ROTATION ANALYSIS — 2026-04-14 ================================================================================  Fetching 90d data (to ensure 60 valid trading days) for 11 indices...    AUTO            (^CNXAUTO    ): ERROR — module 'multitasking' has no attribute 'cpu_count'   BANK            (^NSEBANK    ): ERROR — module 'multitasking' has no attribute 'cpu_count'   IT              (^CNXIT      ): 
+
+[Tool: bash]
+
+[Tool result] Empty DataFrame Columns: [Open, High, Low, Close, Adj Close, Volume] Index: []  /root/.local/lib/python3.11/site-packages/requests/__init__.py:113: RequestsDependencyWarning: urllib3 (2.6.3) or chardet (7.3.0)/charset_normalizer (3.4.6) doesn't match a supported version!   warnings.warn( Failed to get ticker '^NSEI' reason: Expecting value: line 1 column 1 (char 0)  1 Failed download: ['^NSEI']: Exception('%ticker%: No price data found, symbol may be delisted (period=5d)') 
+
+[Tool: bash]
+
+[Tool result] WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv yfinance version: 1.2.2                                    Open          High  ...  Dividends  Stock Splits Date                                                   ...                          2026-04-09 00:00:00+05:30  23909.050781  23990.750000  ...        0.0           0.0 20
+
+[Tool: bash]
+
+[Tool result] ================================================================================ NIFTY SECTORAL ROTATION ANALYSIS — 2026-04-14 ================================================================================  Fetching 90d data for 11 indices...    AUTO            (^CNXAUTO    ): 88 bars, last = 26,084.55  [2026-04-13]   BANK            (^NSEBANK    ): 89 bars, last = 55,605.05  [2026-04-13]   IT              (^CNXIT      ): 89 bars, last = 30,669.80  [2026-04-13]   PHARMA          (^CNXPHARMA  )
+
+[Tool: bash]
+
+[Tool result] ================================================================================ SECTOR REGIME ANALYSIS — Hurst Exponent (flex, min 40 bars) ================================================================================   AUTO          : H = 0.2359  →  MEAN-REVERTING   BANK          : H = 0.4530  →  RANDOM_WALK (no edge)   IT            : H = 0.5376  →  RANDOM_WALK (no edge)   PHARMA        : H = 0.2766  →  MEAN-REVERTING   METAL         : H = 0.4124  →  MEAN-REVERTING   FMCG          : H = 0.
+Now let me save the final report:
+
+[Tool: bash]
+
+[Tool result] SAVED CSV CONTENTS:            5d_ret%  20d_ret%   60d_ret%    RS_5d%   RS_20d%    RS_60d%  Rank_RS20d METAL     6.438467  4.290272  11.126834  2.631471  4.391664  18.293555         1.0 REALTY   10.202305  3.527480 -13.363843  6.395309  3.628872  -6.197122         2.0 IT        0.108530  3.433535 -19.347726 -3.698466  3.534928 -12.181006         3.0 ENERGY    5.104167  2.923615   8.095922  1.297171  3.025008  15.262642         4.0 AUTO      7.121650  0.611551  -7.131603  3.314654  0.712944   0.0
+
+[Tool: write]
+
+[Tool result] File created: /mnt/session/outputs/sector_rotation_report_20260414.md
+
+[Tool: bash]
+
+[Tool result] CSV copied to outputs 
+---
+
+# Nifty Sectoral Rotation Analysis — 2026-04-14
+
+## Pre-Session Macro Scan [bash-verified + web-search-verified]
+
+| Parameter | Value | Source | Protocol Action |
+|---|---|---|---|
+| **India VIX** | ~20.7 | Kotak Neo, Investing.com | **VIX > 20 → half-size, widen stops 20%** |
+| **NSE Market** | **CLOSED** (Ambedkar Jayanti) | NSE India | No entries today; plan for Apr 15 |
+| **Nifty 50** | 23,842.65 (-0.86%) | NSE Apr 13 close | Below 24,000 resistance |
+| **FII Apr 13** | Net sell ₹1,711 Cr | Moneycontrol | Headwind for NSE longs |
+| **FII 2026 CY** | ~₹1,90,046 Cr cumulative sell | ET/Geojit | Massive sustained outflow |
+| **DII Apr 13** | Net buy ₹2,432 Cr | Moneycontrol | Absorbing FII supply |
+| **Crude Oil** | >$100/bbl Brent | TOI/MC | Headwind for India (oil importer) |
+| **Geopolitical** | US-Iran tension, Hormuz blockade | Multiple | Elevated uncertainty |
+
+**Key macro context:** 
+Indian benchmark indices BSE Sensex and Nifty50 are closed today, April 14, 2026, on account of Ambedkar Jayanti. Trading across the Bombay Stock Exchange and National Stock Exchange of India remains suspended for the day. Normal operations will resume on Wednesday, April 15.
+ However, 
+GIFT Nifty surged 1.25% on 14 April, touching 24,175.50, pointing to a strong opening for the Nifty 50 when Indian markets reopen.
+
+
+**India VIX:** 
+As on 13 Apr 2026, the INDIA VIX is trading at ₹20.70, up by 9.81% from the previous close of ₹18.85.
+ Per our protocol, VIX > 20 means **half-size positions and widen stops 20%**.
+
+**FII flows are a critical headwind:** 
+Foreign investors sold Indian equities for 27 straight sessions, triggering steep market losses. In the first two sessions of April, they net sold Indian shares worth more than Rs 18,260 crore. However, foreign investors remained net buyers on Friday (April 10), breaking the streak — FII net bought Indian shares worth Rs 672 crore.
+ But 
+Foreign investors net sold Rs 1,711 crore worth of Indian equities on April 13, while DIIs net bought shares worth Rs 2,432 crore.
+ The selling resumed.
+
+**Sectoral context from last session (Apr 13):** 
+Nifty closed at 23,842 (-0.8%), while broader markets also recovered from their lows. Sectorally, PSU Banks, Auto, IT and Oil & Gas emerged as the worst performers.
+ And from Apr 10: 
+Among sectors, Auto, Capital Goods, Consumer Durables, Realty, Power, FMCG, PSU Bank, Metal, Private Bank added 1-2%, while IT index shed 1.7%.
+
+
+---
+
+## Sector Rotation Findings [bash-verified]
+
+All data pulled via yfinance from NSE sectoral indices (90d daily bars, through Apr 13 close).
+
+### Top-2 Sectors — LONG
+
+**#1 METAL** (Composite Score: +6.08)
+- 20d Relative Strength: **+4.39%** (best of all sectors)
+- 60d Relative Strength: **+18.29%** (best of all sectors by far)
+- 5d RS: +2.63% → momentum is **ACCELERATING** (both 5d and 20d positive)
+- Volatility: 10d/60d ratio = 0.72 → **NORMAL** (clean entry window)
+- Hurst: 0.412 → mean-reverting regime → use tight profit target (RRR ≤ 1.5)
+- **Vehicle:** HINDALCO + JSWSTEEL equal-weight basket (no liquid Nifty Metal ETF)
+- **Allocation:** 50% of rotation capital = **₹1,43,586**
+
+**#2 ENERGY** (Composite Score: +4.66)
+- 20d Relative Strength: **+3.03%**
+- 60d Relative Strength: **+15.26%** (second-best)
+- 5d RS: +1.30% → momentum is **ACCELERATING**
+- Volatility: 10d/60d ratio = 0.88 → **NORMAL**
+- Hurst: 0.187 → strongly mean-reverting → take profits at +3-4%
+- Crude >$100 is a direct tailwind (CPSEETF holds ONGC, NTPC, Coal India)
+- **Vehicle:** CPSEETF (Nippon ETF CPSE)
+- **Allocation:** 30% of rotation capital = **₹86,151**
+
+### Bottom-2 Sectors — AVOID
+
+**#9 FMCG** (Composite Score: -2.04)
+- 20d RS: -2.93%, 60d RS: -2.12% — persistent weakness across all timeframes
+- Hurst: 0.096 → strongly mean-reverting (even bounces fade fast)
+
+**#8 PHARMA** (Composite Score: -1.98)
+- 20d RS: **-5.24%** (worst of any sector)
+- Both 5d and 20d RS negative and declining → no reversal signal
+
+### ⚠ IT Sector Warning
+
+IT shows a **reversal divergence**: 20d RS is +3.53% but 5d RS has turned sharply negative at -3.70%. 
+IT stocks remained under pressure, with the Nifty IT index falling nearly 3 percent.
+ 
+BofA sees opportunity in India's battered bank stocks, expects IT sector to underperform.
+ **Do not chase IT** despite the attractive 20d RS — it's a fading signal.
+
+### Capital & Risk Framework
+
+| Item | Value |
+|---|---|
+| Rotation capital | ₹2,87,171 (15% of ₹19,14,472) |
+| Deployed capital check | Well within 60% cap (~₹11.5L) |
+| Position sizing | **HALF-SIZE** (VIX > 20 protocol) |
+| Cash reserve | 20% (₹57,434) — VIX spike buffer |
+| Stop-loss | 3% from entry per position |
+| Exit trigger | VIX > 25 → close all sector ETFs |
+| FII trigger | Net sell > ₹3,000 Cr single session → halve |
+| Crude trigger | >$120/bbl → exit METAL (margin pressure) |
+| Entry timing | Apr 15 after 09:30 IST (not pre-market) |
+| Next rebalance | May 15, 2026 |
+
+**Regime note:** All 9 sectors show Hurst < 0.55 (non-trending). This is consistent with a high-VIX, geopolitically uncertain environment. Trend-following is suboptimal. Relative strength rotation works, but with **tight profit targets (RRR ≤ 1.5)** and disciplined stops.
+
+---
+
+Full report and data CSV saved to outputs.
+
+## SESSION_FINDINGS (sesn_001, 2026-04-14)
+- NEW_METRIC: strategy=SectorRotation_Monthly, top2=METAL+ENERGY, bot2=PHARMA+FMCG, as-of=2026-04-13
+- REGIME_OBSERVATION: instrument=NIFTY_ALL_SECTORS, regime=MEAN_REVERT (all H<0.55), VIX=20.7
+- REGIME_OBSERVATION: instrument=METAL, H=0.412, RS_20d=+4.39%, vol_ratio=0.72, momentum=ACCELERATING
+- REGIME_OBSERVATION: instrument=ENERGY, H=0.187, RS_20d=+3.03%, vol_ratio=0.88, momentum=ACCELERATING
+- REGIME_OBSERVATION: instrument=IT, RS_20d=+3.53% BUT RS_5d=-3.70%, reversal_down_flagged=True
+- MACRO_NOTE: FII_cumulative_2026_sell=₹1.90L_Cr; single_buy_day=Apr10(+₹672Cr) not_sustained; resumed_sell_Apr13(-₹1711Cr)
+- MACRO_NOTE: India_VIX=20.7 → half-size_protocol_active
+- MACRO_NOTE: Ambedkar_Jayanti_holiday=Apr14; GIFT_Nifty=+1.25%(24175) gap_up_likely_Apr15
+- MACRO_NOTE: Crude>$100/bbl → headwind_for_India; tailwind_for_ENERGY+METAL sectors
+- RESEARCH_ANSWER: question="which sectors lead in April 2026", answer="METAL and ENERGY dominate on 20d+60d RS; PHARMA and FMCG are persistent laggards; defensive underperformance = risk-on rotation despite high VIX"
+- FAILED_ARCHETYPE: name="IT_momentum_long", reason="5d RS -3.70% diverges from 20d RS +3.53%; IT fading rapidly; BofA expects underperformance"

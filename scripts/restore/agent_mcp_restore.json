@@ -1,0 +1,32 @@
+{
+  "mcp_servers": [
+    {
+      "name": "sksoo_trade_manager",
+      "type": "url",
+      "url": "https://from-wifi-nephew.ngrok-free.dev/mcp"
+    }
+  ],
+  "tools": [
+    {
+      "configs": [],
+      "default_config": {
+        "enabled": true,
+        "permission_policy": {
+          "type": "always_allow"
+        }
+      },
+      "type": "agent_toolset_20260401"
+    },
+    {
+      "configs": [],
+      "default_config": {
+        "enabled": true,
+        "permission_policy": {
+          "type": "always_allow"
+        }
+      },
+      "mcp_server_name": "sksoo_trade_manager",
+      "type": "mcp_toolset"
+    }
+  ]
+}

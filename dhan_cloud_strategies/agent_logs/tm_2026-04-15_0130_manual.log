@@ -1,0 +1,25 @@
+
+[SESSION ERROR] BetaManagedAgentsMCPConnectionFailedError(mcp_server_name='sksoo_trade_manager', message="MCP server 'sksoo_trade_manager' initialize failed: connection error", retry_status=BetaManagedAgentsRetryStatusExhausted(type='exhausted'), type='mcp_connection_failed_error')
+I don't have MCP (Model Context Protocol) tools available in this session. My toolset is:
+
+| Tool | Purpose |
+|---|---|
+| `bash` | Run scripts, backtests, computations |
+| `web_search` / `web_fetch` | Market intelligence |
+| `read` / `write` / `edit` / `glob` / `grep` | File operations |
+
+**No MCP server is connected** — so `get_risk_status` and `get_timers` don't exist here.
+
+---
+
+**What I can do instead:**
+
+1. **Risk status** — I can compute it from first principles if you paste or upload:
+   - Current open positions (instrument, qty, entry price, SL)
+   - Or point me to a file/state doc in this session
+
+2. **Timers** — If you mean strategy cron schedules or MCX/NSE session windows, I can pull those from your strategy files or reconstruct them.
+
+> [!info] If you're running an MCP server (e.g. via Claude Desktop or a custom MCP bridge to your VPS), that connection isn't bridged into this session. You'd need to call those tools from the client that has the MCP server registered.
+
+Want me to build a quick risk snapshot from your uploaded files or current market data instead?

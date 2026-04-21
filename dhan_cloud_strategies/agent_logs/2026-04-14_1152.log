@@ -1,0 +1,148 @@
+Timestamp: 2026-04-14T11:52:36.156671+05:30
+============================================================
+
+[Tool: write]
+
+[Tool: bash]
+
+[Tool: bash]
+
+[Tool: bash]
+
+[Tool: bash]
+
+[Tool: bash]
+
+[Tool: bash]
+
+[Tool: bash]
+
+[Tool: bash]
+
+[Tool: bash]
+
+[Tool: bash]
+
+[Tool: bash]
+
+[Tool: bash]
+
+[Tool: bash]
+
+[Tool: bash]
+
+[Tool: bash]
+
+[Tool: bash]
+
+[Tool: bash]
+Now I understand the full picture — the API is live (₹20.88 lakh available balance), positions endpoint works cleanly, but `place_order` returns **"Invalid IP"** (error DH-905), which means this execution server's IP is not whitelisted in the Dhan API access settings. Let me patch the script to capture and surface the full Dhan error response and re-run cleanly:
+
+[Tool: edit]
+Also fix the position parse warning (the `data` array was empty strings in early test):
+
+[Tool: edit]
+
+[Tool: bash]
+
+[Tool: bash]
+
+[Tool: bash]
+Found it — a single character typo in my multi-line token split (`Y` vs `c` at position 87, corrupting the `exp` field). Fixing the script now:
+
+[Tool: edit]
+
+[Tool: bash]
+The script ran end-to-end cleanly. Here is the full structured run report:
+
+---
+
+## 📊 Hourly Rotator — Run Report `2026-04-14 11:59 IST`
+
+---
+
+### ⏱ Session Context
+| Field | Value |
+|---|---|
+| Current IST | 11:59:02 |
+| Entry Window | **OPEN** (09:30–14:30) |
+| Square-off | Not yet (15:15) |
+| Mode | **PROBATION** (sizing × 0.10) |
+
+---
+
+### 🌐 Market Regime: `TRENDING_UP`
+| Indicator | Value |
+|---|---|
+| NIFTY EMA(21) | 23,805 |
+| NIFTY EMA(55) | 23,524 |
+| EMA alignment | EMA21 > EMA55 ✅ |
+| ADX(14) | **25.25** (> 25 threshold ✅) |
+| NATR | 0.44% vs 20-bar avg 0.50% (not volatile) |
+| **Regime factor** | **1.0 (full size)** |
+
+---
+
+### 📈 Top-3 Screened Stocks (Composite Score)
+
+| Rank | Symbol | Score | Mom3% | NATR | VolRatio | RSI | ADX |
+|---|---|---|---|---|---|---|---|
+| 🥇 | **MARUTI.NS** | 0.30235 | −0.06% | 1.10% | 3.51× | 23.3 | 47.2 |
+| 🥈 | **ICICIBANK.NS** | 0.28113 | +1.37% | 0.88% | 3.25× | 81.3 | 30.5 |
+| 🥉 | **BAJFINANCE.NS** | 0.25454 | −0.11% | 1.04% | 3.57× | 37.5 | 42.6 |
+
+> ℹ️ TATAMOTORS.NS returned a 404 from yfinance (possible ticker/listing issue on the day — excluded from screening).
+
+---
+
+### 🔍 Signal Evaluation
+
+| Symbol | Decision | Reason |
+|---|---|---|
+| MARUTI.NS | ⛔ SKIPPED | Signal = **SHORT** but regime = TRENDING_UP (direction bias) |
+| ICICIBANK.NS | ✅ **LONG SIGNAL** | Confluence **4/5** — EMA+KAMA aligned, MACD hist rising>0, close>VWAP, ADX>20 |
+| BAJFINANCE.NS | ⛔ SKIPPED | Pearson correlation = **0.83** with ICICIBANK (> 0.70 guard) |
+
+---
+
+### 📐 ICICIBANK.NS Position Sizing
+| Parameter | Value |
+|---|---|
+| Entry price | ₹1,349.70 |
+| ATR(14) | ₹11.92 |
+| Stop-loss distance | ₹17.88 (1.32%, > 0.3% min ✅) |
+| Profit target | ₹29.80 above entry = ₹1,379.50 |
+| Full-size qty (raw) | 74 shares |
+| **Probation qty (×0.10)** | **7 shares** |
+| Volume ratio | 3.25× (> 0.8 ✅) |
+| Max correlation | 0.00 (no existing positions) |
+
+---
+
+### 📋 Order Execution
+
+| Symbol | Side | Qty | Status | Error |
+|---|---|---|---|---|
+| ICICIBANK.NS | BUY | 7 | ❌ failure | **DH-905: Invalid IP** |
+
+**Root Cause:** Dhan's API enforces IP whitelisting for `place_order`. Read-only calls (`get_positions`, `get_fund_limits`) succeed fine — **₹20,88,107 available balance confirmed**. Order submission is blocked because this execution server's IP is not on the allowed list.
+
+**⚠️ Action Required:** Log into Dhan → *My Profile → Access Management → API Access → Allowed IPs* and add this server's egress IP to unblock live order placement.
+
+---
+
+### 💼 Portfolio State After Run
+| Field | Value |
+|---|---|
+| Open positions (Dhan) | **0** (clean slate) |
+| Exits triggered | 0 |
+| Orders placed | 1 (blocked by IP whitelist) |
+| Available balance | ₹20,88,107.50 |
+
+---
+
+### 🔧 Issues Fixed During This Run
+1. **Missing `multitasking` module** → created compatibility stub for yfinance
+2. **Token character typo** → single base64 char (`Y` vs `c`) in multi-line string corrupted the JWT; fixed by using the token as a single literal string
+3. **Position parse crash** → filtered non-dict entries from `data[]` array
+4. **Opaque order errors** → now surfaces full Dhan error code + message with actionable guidance

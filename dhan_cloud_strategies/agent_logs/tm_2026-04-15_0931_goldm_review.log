@@ -1,0 +1,2 @@
+
+[SESSION ERROR] BetaManagedAgentsModelRateLimitedError(message='The API is currently rate limited.', retry_status=BetaManagedAgentsRetryStatusExhausted(type='exhausted'), type='model_rate_limited_error')

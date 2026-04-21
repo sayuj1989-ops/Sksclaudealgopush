@@ -1,0 +1,11 @@
+[Unit]
+Description=Run DD monitor every 5 min, 24/7 (independent of market hours)
+Requires=dd_monitor.service
+
+[Timer]
+OnCalendar=*:0/5
+Persistent=false
+Unit=dd_monitor.service
+
+[Install]
+WantedBy=timers.target

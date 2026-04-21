@@ -1,0 +1,158 @@
+I'll start by checking for the library file, installing dependencies, and running the pre-session macro scan — all in parallel.
+
+[Tool: bash]
+
+[Tool: bash]
+
+[Tool: web_search]
+
+[Tool: web_search]
+
+[Tool result] (no output)
+
+[Tool result]       [end of output]      note: This error originates from a subprocess, and is likely not a problem with pip.   ERROR: Failed building wheel for multitasking ERROR: Could not build wheels for multitasking, which is required to install pyproject.toml-based projects 
+
+[Tool result] 
+
+[Tool result] 
+The pip install had a `multitasking` issue. Let me fix that and also search for the FII data for today specifically. Let me also check for NSE market holiday today (April 14).
+
+[Tool: bash]
+
+[Tool: web_search]
+
+[Tool: web_search]
+
+[Tool ERROR] /root/.local/lib/python3.11/site-packages/requests/__init__.py:113: RequestsDependencyWarning: urllib3 (2.6.3) or chardet (7.3.0)/charset_normalizer (3.4.6) doesn't match a supported version!   warnings.warn( Traceback (most recent call last):   File "<string>", line 1, in <module>   File "/root/.local/lib/python3.11/site-packages/yfinance/__init__.py", line 27, in <module>     from .tickers import Tickers   File "/root/.local/lib/python3.11/site-packages/yfinance/tickers.py", line 24, in <modul
+
+[Tool result] 
+
+[Tool result] 
+Good — critical context established. Now let me fix the yfinance dependency issue and build the cointegration script.
+
+[Tool: bash]
+
+[Tool ERROR]       [end of output]      note: This error originates from a subprocess, and is likely not a problem with pip.   ERROR: Failed building wheel for multitasking ERROR: Could not build wheels for multitasking, which is required to install pyproject.toml-based projects Traceback (most recent call last):   File "<string>", line 1, in <module> ModuleNotFoundError: No module named 'multitasking' 
+
+[Tool: bash]
+
+[Tool result] Stub multitasking created at /root/.local/lib/python3.11/site-packages/multitasking/__init__.py yfinance 1.2.2 OK  /root/.local/lib/python3.11/site-packages/requests/__init__.py:113: RequestsDependencyWarning: urllib3 (2.6.3) or chardet (7.3.0)/charset_normalizer (3.4.6) doesn't match a supported version!   warnings.warn( 
+yfinance is working. Now let me build and run the full cointegration analysis.
+
+[Tool: bash]
+
+[Tool ERROR] Traceback (most recent call last):   File "/tmp/cointegration_analysis.py", line 64, in <module>     data = yf.download(            ^^^^^^^^^^^^   File "/root/.local/lib/python3.11/site-packages/yfinance/utils.py", line 95, in wrapper     result = func(*args, **kwargs)              ^^^^^^^^^^^^^^^^^^^^^   File "/root/.local/lib/python3.11/site-packages/yfinance/multi.py", line 97, in download     return _download_impl(            ^^^^^^^^^^^^^^^   File "/root/.local/lib/python3.11/site-packages/
+
+[Tool: bash]
+
+[Tool result] Stub patched with cpu_count   warnings.warn(                              Open         High  ...  Dividends  Stock Splits Date                                            ...                          2026-04-10 00:00:00+05:30  1049.0  1069.449951  ...        0.0           0.0 2026-04-13 00:00:00+05:30  1042.0  1067.250000  ...        0.0           0.0  [2 rows x 7 columns] 
+yfinance works. The bulk `download()` has threading issues with our stub. Let me switch to per-ticker fetching for reliability.
+
+[Tool: bash]
+
+[Tool result] ================================================================================ FETCHING 75d DAILY CLOSE DATA FOR NSE PAIRS Window: 2025-12-05 → 2026-04-14 ================================================================================   ✓ AXISBANK.NS        86 bars  last=1353.60   ✓ BANKBARODA.NS      86 bars  last=275.72   ✓ BHARTIARTL.NS      86 bars  last=1870.90   ✓ DRREDDY.NS         86 bars  last=1235.90   ✓ HDFCBANK.NS        86 bars  last=794.70   ✓ HINDALCO.NS        86 bars  last=97
+Now let me save the script and output for your records.
+
+[Tool: bash]
+
+[Tool result] Script saved to outputs 
+---
+
+## Cointegration Scan — 9 Canonical NSE Pairs  
+### 2026-04-14 22:58 IST | [bash-verified]
+
+### Pre-Session Context
+
+
+The Indian stock market (NSE and BSE) is closed today, Tuesday, April 14, 2026, for Baba Saheb Ambedkar Jayanti 2026.
+ This is a research-only session — no orders until April 15.
+
+
+As on 13 Apr 2026, the INDIA VIX is trading at ₹20.70, up by 9.81% from the previous close of ₹18.85.
+ VIX >20 triggers our **reduce-size-25% + widen-stops-20%** rule.
+
+
+FII flow as of April 7, 2026: FII ₹-8692.11 Cr (net sell), DII ₹7979.50 Cr (net buy).
+ Heavy FII selling is a headwind, though pairs strategies are market-neutral by design.
+
+
+On Monday, the Sensex declined 702.68 points or 0.91% to close at 76,847.57. The Nifty 50 fell 207.95 points or 0.86% to settle at 23,842.65.
+
+
+---
+
+### Ranked Cointegration Table [bash-verified]
+
+| # | Pair | Coint? | ADF p | HL (d) | Z-Score | Score | Tradeable |
+|---|------|--------|-------|--------|---------|-------|-----------|
+| 1 | **NTPC / POWERGRID** | **YES ✓** | **0.0156** | **3.3** | +1.316 | 75 | — (|z|<1.5) |
+| 2 | SUNPHARMA / DRREDDY | no | 0.1849 | 4.9 | **-2.584** | 53 | — (not coint) |
+| 3 | AXISBANK / KOTAKBANK | no | 0.3199 | 8.5 | **+2.122** | 47 | — (not coint) |
+| 4 | HDFCBANK / ICICIBANK | no | 0.3303 | 15.2 | **-2.841** | 37 | — (not coint) |
+| 5 | RELIANCE / ONGC | no | 0.0552 | 3.7 | -1.091 | 25 | — (borderline) |
+| 6 | HINDALCO / TATASTEEL | no | 0.0873 | 5.1 | +1.102 | 22 | — |
+| 7 | TCS / INFY | no | 0.1995 | 5.4 | +1.031 | 22 | — |
+| 8 | BHARTIARTL / INDUSINDBK | no | 0.1487 | 9.2 | +1.424 | 16 | — |
+| 9 | SBIN / BANKBARODA | no | 0.5005 | 18.9 | +0.893 | 2 | — |
+
+---
+
+### Top-3 Pairs with |Z| ≥ 2.0 (Entry Signal Present)
+
+**#1 — SUNPHARMA / DRREDDY** — Z = **-2.584** (LONG spread signal)
+- Half-life: 4.9d | Beta: 0.9863 | R²: 0.517
+- Prices: SUNPHARMA ₹1652.20 / DRREDDY ₹1235.90
+- Entry: spread < -32.27 (current: **-49.35**, well below)
+- Exit target: spread → 26.27 (mean)
+- ⛔ **NOT cointegrated** (ADF p=0.1849) — **WATCHLIST ONLY**
+
+**#2 — AXISBANK / KOTAKBANK** — Z = **+2.122** (SHORT spread signal)
+- Half-life: 8.5d | Beta: 1.1472 | R²: 0.244
+- Prices: AXISBANK ₹1353.60 / KOTAKBANK ₹371.90
+- Entry: spread > 93.54 (current: **99.98**, above threshold)
+- Exit target: spread → -11.73 (mean)
+- ⛔ **NOT cointegrated** (ADF p=0.3199) — **WATCHLIST ONLY**
+
+**#3 — HDFCBANK / ICICIBANK** — Z = **-2.841** (LONG spread signal)
+- Half-life: 15.2d | Beta: 0.9271 | R²: 0.645
+- Prices: HDFCBANK ₹794.70 / ICICIBANK ₹1351.10
+- Entry: spread < -78.34 (current: **-101.69**, deeply negative)
+- Exit target: spread → -22.82 (mean)
+- ⛔ **NOT cointegrated** (ADF p=0.3303) — **WATCHLIST ONLY**
+
+---
+
+### The Only Cointegrated Pair: NTPC / POWERGRID
+
+| Metric | Value |
+|--------|-------|
+| ADF p-value | **0.0156** (statistically significant) |
+| Half-life | **3.3 sessions** (fast reversion) |
+| Beta | 0.9256 |
+| R² | 0.816 |
+| Z-score | +1.316 |
+| Entry trigger | SHORT spread > 13.33 OR LONG spread < -9.22 |
+| Current spread | +9.47 (approaching SHORT entry but not there yet) |
+
+**Verdict:** The only cointegrated pair. Excellent fundamentals (same sector — power utilities, similar regulatory exposure, high R²). Half-life of 3.3d is ideal. **But z-score is only +1.316 — below the 1.5 entry threshold.** Set an alert for z > 2.0.
+
+---
+
+### Chain-of-Thought Assessment
+
+**STEP 1 — EVIDENCE:** The backtest [bash-verified] shows only **1 of 9 pairs is cointegrated** (NTPC/POWERGRID, ADF p=0.0156). Three pairs have |z| ≥ 2.0 but all three fail the cointegration gate. The West Asia crisis (US–Iran talks collapse, crude >$100, VIX spike to 20.7) has disrupted historical pair relationships — particularly RELIANCE/ONGC (p=0.0552, borderline, oil-driven decoupling) and banking pairs (sector rotation driven by FII selling).
+
+**STEP 2 — ARCHETYPE:** Statistical arbitrage requires cointegration as a *non-negotiable* precondition. Three pairs showing extreme z-scores WITHOUT cointegration is a **regime-break signal**, not a mean-reversion opportunity. Trading these would be trend-following disguised as stat arb — exactly the trap that destroys pair-trade accounts.
+
+**STEP 3 — PROPOSAL:**
+
+| Action | Pair | Detail |
+|--------|------|--------|
+| **WATCHLIST** | NTPC / POWERGRID | Only cointegrated pair. Set z-score alert at ±2.0. Entry likely within 5–10 sessions at current spread velocity. |
+| **MONITOR** | RELIANCE / ONGC | ADF p=0.0552 — *borderline*. If crude oil stabilizes below $95, re-test in 2 weeks. |
+| **DO NOT TRADE** | All others | Failed cointegration. The extreme z-scores (SUNPHARMA, AXISBANK, HDFCBANK) are regime shifts, not entry signals. |
+
+**RECOMMENDATION: NO DEPLOYMENT TODAY.**  
+Zero pairs pass all three gates (cointegrated + HL < 20 + |z| ∈ [1.5, 3.0]). The elevated VIX and geopolitical backdrop make this the wrong environment to force a pairs trade. The discipline here is to wait for NTPC/POWERGRID to reach z ≥ 2.0, or for the broader macro regime to stabilize enough to restore cointegration in the banking and pharma pairs.
+
+**Next action:** Re-run this scan on April 17 (after 2 trading sessions post-holiday) to see if gap-up volatility restores or further breaks these relationships.

@@ -1,0 +1,14 @@
+{
+  "agent_id": "agent_011Ca3y5nKCbwCWLFEwssJUw",
+  "agent_version": 11,
+  "agent_name": "MCX_NSE Master Trade Manager",
+  "agent_model": "claude-opus-4-6",
+  "environment_id": "env_01NU3zD4h5U6SkuhW3PeZDfi",
+  "has_personal_principles": true,
+  "system_prompt_hash": "3e1eebe786ce39d0",
+  "created_at": "2026-04-14T21:49:45",
+  "updated_at": "2026-04-15T09:28:05",
+  "mcp_vault_id": "vlt_011Ca4F7NbbaFTFZTuhrozuL",
+  "mcp_server_url": "https://from-wifi-nephew.ngrok-free.dev/mcp",
+  "mcp_server_name": "sksoo_trade_manager"
+}

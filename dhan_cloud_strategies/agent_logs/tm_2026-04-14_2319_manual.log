@@ -1,0 +1,206 @@
+
+[Tool: write]
+
+[Tool: write]
+
+[Tool result] File created: /tmp/indian_markets_lib.py
+
+[Tool result] File created: /tmp/SESSION_STATE.md
+
+[Tool: bash]
+
+[Tool: web_search]
+
+[Tool: web_search]
+
+[Tool result] lib OK 38 IDs 
+
+[Tool result] 
+
+[Tool result] 
+
+[Tool: web_search]
+
+[Tool: web_search]
+
+[Tool result] 
+
+[Tool result] 
+
+[Tool: web_search]
+
+[Tool result] 
+Good news — I can give you a precise answer. Let me first clarify the timing, then give you the exact protocol.
+
+---
+
+## RBI MPC Status: Already Concluded — No MPC Tomorrow
+
+
+The RBI MPC concluded its policy review meeting from April 6–8, 2026, deciding to keep the policy repo rate unchanged at 5.25%. This was announced by RBI Governor Sanjay Malhotra.
+
+
+**Tomorrow (April 15) is NOT an MPC day.** 
+Indian stock markets are closed today, April 14, 2026, for Ambedkar Jayanti, with trading to resume on Wednesday, April 15, 2026.
+ So tomorrow is simply a re-open day after the holiday.
+
+The next RBI event dates to watch:
+- **April 22**: 
+Detailed minutes for the April meeting release April 22.
+
+- **June 3–5**: 
+The next MPC meeting, with the outcome announced on June 5. The full FY27 schedule is: June 3–5, August 3–5, October 5–7, December 2–4, 2026, and February 3–5, 2027.
+
+
+---
+
+## What the MPC Decision Means for Your Strategies RIGHT NOW
+
+Here's what matters for your portfolio tomorrow:
+
+### 1. Repo Rate Held at 5.25% — Implications
+
+
+Citing elevated energy and other commodity prices coupled with supply shock due to disruptions in the Strait of Hormuz, the RBI said these will act as a drag on domestic production in 2026-27. Real GDP growth for FY-27 has been projected at 6.9%, while CPI inflation for FY27 was estimated at 4.6%.
+
+
+
+Some analysts suggest there is space for at least 50 bps repo rate hike over the next 12 months, while continuing with a Neutral stance. The actual outturn of inflation will depend upon the pass-through of the oil price shock to end-consumers.
+
+
+**Translation for our strategies:** The bias has shifted from "easing cycle" to "hawkish hold." Rate-sensitive sectors (banks, realty, autos) face headwinds if the market starts pricing in a potential hike.
+
+### 2. India VIX is Elevated — This Directly Affects Sizing
+
+
+India VIX stock price has ranged from 18.37 to 20.43, with the opening price at 20.43.
+ That was as of April 10.
+
+Per our operating rules, **VIX 15–20 = reduce size 25%** and **VIX >20 = widen stops 20%**. We are right at the boundary. This is the single most important number for tomorrow.
+
+### 3. Macro Backdrop is Hostile
+
+
+The rupee opened at 92.64 per dollar, while Brent crude has declined sharply to around $95 per barrel as of April 8, marking a drop of over 12% from recent highs of $108–$111.
+
+
+
+Foreign Portfolio Investment to India recorded net outflows of $16.5 billion last year, and data for this year till April 6, 2026, records outflows of more than ₹5 billion.
+
+
+---
+
+## Concrete Protocol for Tomorrow (April 15) and Future MPC Days
+
+### A. TOMORROW SPECIFICALLY (Post-MPC Re-Open After Holiday)
+
+| Action | Rationale |
+|---|---|
+| **Check India VIX at 09:20 IST** | If >20 → widen all stops 20%, reduce NSE equity size 25%. If >25 → NO new positions across any strategy. |
+| **NSE equity strategies (VWAP_SBIN, VWAP_RELIANCE, VWAP_HDFCBANK)** | Run at **75% size** (VIX ~20 zone). Bank stocks are directly MPC-sensitive — rate-hold was expected, so no shock, but volatility lingers. |
+| **MCX strategies (GOLDM, CRUDE, NATGAS)** | MCX evening session ran through the holiday. Check overnight action before COMEX overlap. Gold is supported by rupee weakness + geopolitical premium. Crude is the wild card — Hormuz disruption is the dominant factor. |
+| **JUNIORBEES EMA strategy** | Normal operation — ETF is less MPC-sensitive than individual bank stocks. |
+| **No new strategy deployments** | Post-holiday + elevated VIX + recent macro shock = sit on hands for new positions. Run existing strategies only. |
+
+### B. ON AN ACTUAL MPC DECISION DAY (General Protocol — Save for June 5)
+
+Per the Calendar Gate rules, **RBI MPC meeting day = no new positions**. Here's the full playbook:
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│  RBI MPC DAY PROTOCOL (apply on June 5, Aug 5, Oct 7, etc) │
+├─────────────────────────────────────────────────────────────┤
+│                                                             │
+│  PRE-MARKET (before 09:15 IST):                            │
+│    □ NO new entries scheduled for MPC day                   │
+│    □ Set all deployed strategies to HOLD_ONLY mode          │
+│      (manage existing positions, but block fresh signals)   │
+│    □ Tighten trailing stops on open NSE positions to 0.7×   │
+│      normal ATR distance                                    │
+│                                                             │
+│  09:15 – 10:00 IST (pre-announcement):                     │
+│    □ NSE strategies: INACTIVE                               │
+│    □ Expect low liquidity, wide spreads in bank stocks      │
+│    □ ORB strategies: SKIP entirely (09:20–09:35 window is   │
+│      dominated by positioning, not real breakouts)          │
+│                                                             │
+│  10:00 IST (MPC announcement):                              │
+│    □ Watch for VIX spike/crush — this sets the rest of day  │
+│    □ If rate HOLD (expected): VIX usually drops → resume    │
+│      strategies after 11:00 with normal size                │
+│    □ If rate CUT: VIX drops sharply → bank stocks rally →   │
+│      VWAP strategies can resume at 11:00, FULL size         │
+│    □ If rate HIKE (surprise): VIX spikes → SHUT DOWN all   │
+│      NSE strategies for the day, widen MCX stops 30%        │
+│                                                             │
+│  11:00 – 15:30 IST (post-announcement):                    │
+│    □ Re-check India VIX after the announcement settles      │
+│    □ If VIX < 18: resume at full size                       │
+│    □ If VIX 18–22: resume at 75% size                       │
+│    □ If VIX > 22: no new entries, manage existing only      │
+│                                                             │
+│  MCX COMEX session (17:30–22:30 IST):                       │
+│    □ MPC impact is already priced in by evening             │
+│    □ GOLDM: watch DXY + rupee reaction. Rate hold/hike →   │
+│      rupee weakness → GOLDM bullish bias                    │
+│    □ CRUDE: MPC is secondary; Brent/Hormuz is primary       │
+│    □ Run MCX strategies at normal parameters unless VIX>25  │
+│                                                             │
+│  NEXT DAY:                                                  │
+│    □ Normal operations resume                               │
+│    □ Re-run regime classification on NSE instruments        │
+│    □ Update SESSION_STATE macro snapshot                     │
+└─────────────────────────────────────────────────────────────┘
+```
+
+### C. MPC MINUTES RELEASE DAY (April 22 — Mark This)
+
+The minutes release is a secondary event but can move bond yields and banking stocks if there's a surprising dissent or hawkish commentary. Protocol:
+
+- **No system halt required** (unlike decision day)
+- **VWAP_SBIN, VWAP_HDFCBANK**: reduce to 75% size on April 22
+- **Check VIX after 14:00** (minutes are usually released midday): if VIX spikes >2 points intraday, close NSE equity positions for the day
+
+---
+
+## The Specific Concern for Your Portfolio
+
+Given that 
+the RBI is likely to stay on hold amid uncertainty surrounding crude oil prices and geopolitical developments, preferring to assess incoming inflation data
+, and 
+fuel inflation and food inflation could weigh heavily on the inflation outlook, with inflation risks not evenly balanced and an upward risk
+, the medium-term picture is:
+
+1. **NSE bank stocks** (SBIN, HDFCBANK) — tread carefully. Rate hike risk is on the table for the first time in over a year. Your VWAP strategies on these names should be running at reduced size until VIX drops below 18.
+
+2. **MCX GOLDM** — supported. 
+Rupee depreciation combined with elevated energy and commodity prices
+ is structurally bullish for MCX gold (priced in INR). The COMEX-overlap session strategies have a tailwind.
+
+3. **MCX CRUDE** — maximum caution. 
+The ongoing conflict involving the United States and Iran has disrupted critical energy supply routes, particularly the Strait of Hormuz, triggering a sharp spike in crude oil prices.
+ Your MCX_CRUDE_ST strategy is operating in a regime dominated by geopolitical headlines, not technical patterns. Per your personal edge principles: "strategies that trade through known discontinuities" are rejected.
+
+---
+
+## Bottom Line for Tomorrow (April 15)
+
+| Strategy | Action | Reason |
+|---|---|---|
+| VWAP_SBIN | 75% size | Bank stock + VIX ~20 + post-MPC |
+| VWAP_RELIANCE | 75% size | VIX ~20 |
+| VWAP_HDFCBANK | 75% size | Bank stock + VIX ~20 + post-MPC |
+| MCX_GOLDM_MTF_v5 | Paper mode, normal params | Tailwind from weak INR |
+| MCX_CRUDE_ST | **Consider pausing** | Strait of Hormuz headlines override technicals |
+| MCX_NATGAS_ST | Normal params | Less Hormuz-sensitive |
+| JUNIORBEES | Normal | Low MPC sensitivity |
+
+**Key VIX check at 09:20 IST tomorrow will override everything above.** If VIX opens >22, apply blanket half-size across all NSE strategies.
+
+---
+
+## SESSION_FINDINGS (sesn_001, 2026-04-14)
+- RESEARCH_ANSWER: question="RBI MPC tomorrow?", answer="April MPC already concluded April 8, 2026. Repo held at 5.25%, neutral stance. Next MPC: June 3-5. Minutes release: April 22.", evidence="Multiple sources confirm April 6-8 meeting concluded."
+- REGIME_OBSERVATION: instrument=India_VIX, regime=ELEVATED, H=N/A, ADX=N/A, notes="VIX 18.37-20.43 as of April 10. At threshold between 'reduce size 25%' and 'widen stops 20%' zones."
+- RESEARCH_ANSWER: question="MPC day trading protocol", answer="No new positions on MPC decision day. Block fresh signals pre-10AM. Resume with VIX-gated sizing after 11:00. MCX strategies run normal in evening COMEX session unless VIX>25.", evidence="Calendar gate from system prompt + India VIX operating rules."
+- RESEARCH_ANSWER: question="Portfolio implications of MPC hold", answer="Bank stocks face headwind from potential future hike pricing. GOLDM supported by weak INR. CRUDE dominated by Hormuz geopolitics, not MPC.", evidence="RBI projected CPI inflation 4.6%, flagged upside risks. Crude >$95/bbl. Rupee 92-93/USD."
