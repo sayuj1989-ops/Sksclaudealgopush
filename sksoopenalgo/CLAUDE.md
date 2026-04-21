@@ -35,7 +35,7 @@ Execution now runs on **EC2 magenta** with SEBI-whitelisted static IP; the
 ┌──────────────────────────────────────────────────────────────────────┐
 │  L3 EXECUTION — EC2 t3.micro `magenta` (ap-south-1, Mumbai)          │
 │    Elastic IP 13.206.130.193  (SEBI-whitelisted on Dhan)             │
-│    systemd timers run 7 strategies every 5 min Mon–Fri               │
+│    systemd timers run 9 strategies every 1–5 min Mon–Fri             │
 │    dd_monitor.timer enforces -5/-7/-9 drawdown ladder                │
 │    Free tier (t3.micro) — ₹0/mo until Feb 2027                       │
 └──────────────────────────────────────────────────────────────────────┘
@@ -123,7 +123,7 @@ cd ~/sksoopenalgo && ./scripts/approve_action.py --clear-kill-switch --reason "i
 
 ## Deployed Strategies
 
-All 7 running in PAPER mode by default via systemd timers on EC2 (IST timezone).
+All 9 running in PAPER mode by default via systemd timers on EC2 (IST timezone).
 
 | Strategy | Archetype | Instrument | Schedule | Mode |
 |---|---|---|---|---|
@@ -134,6 +134,8 @@ All 7 running in PAPER mode by default via systemd timers on EC2 (IST timezone).
 | `VWAP_HDFCBANK.py` | VWAP crossover | HDFCBANK | Mon–Fri every 5 min | PAPER |
 | `EQ_04_JUNIORBEES_V8.py` | EMA(21/89)+ADX+RSI | JUNIORBEES | Mon–Fri hourly :20 | PAPER |
 | `MCX_GOLDM_MTF_v5.py` | 15m ST + 5m VWAP MTF | GOLDM | Mon–Fri every 5 min | PAPER |
+| `scalp_futures_bn_live.py` | OR breakout + momentum burst | BANKNIFTY, NIFTY futures | Mon–Fri every 1 min | PAPER |
+| `scalp_equity_vwap_live.py` | VWAP band fade + vol delta follow | Top-10 NSE equities | Mon–Fri every 5 min | PAPER |
 
 Each strategy checks its own session window (e.g. 09:20-15:15 for NSE equity) and exits early if outside. `PAPER_TRADE=1` env var forces paper mode.
 
