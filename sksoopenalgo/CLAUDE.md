@@ -190,9 +190,19 @@ python3 trade_manager_session.py --template goldm_review
 cd ~/sksoopenalgo
 ./scripts/deploy_to_ec2.sh --host 13.206.130.193 --key ~/.ssh/openalgo-ec2-20260402-215320.pem
 
+# First deploy after a Dhan static-IP reset: verify EC2 egress, then set/modify
+# the Dhan PRIMARY IP slot through the Dhan v2 IP API.
+./scripts/deploy_to_ec2.sh --host 13.206.130.193 --key ~/.ssh/openalgo-ec2-20260402-215320.pem --sync-dhan-ip
+
 # Update MCP server / dd_monitor on EC2
 ./scripts/deploy_mcp_to_ec2.sh --host 13.206.130.193 --key ~/.ssh/openalgo-ec2-20260402-215320.pem --ntfy-topic sksoo-alerts-2jdOIHYTHRI
 ```
+
+### DhanHQ v2.2 execution rules
+
+- EC2 venv pins `dhanhq==2.2.0`.
+- Normal deploys verify the Dhan static IP slot matches `13.206.130.193`; `--sync-dhan-ip` is required to set/modify it because Dhan can lock IP edits for 7 days.
+- Fresh live entries that have computable stop/target use Dhan Super Orders so entry, stop-loss, and target are submitted atomically. Manual square-off/reversal exits remain ordinary market orders.
 
 ### Approval workflow
 ```bash

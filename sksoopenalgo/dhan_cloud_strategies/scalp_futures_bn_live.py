@@ -14,6 +14,7 @@ import numpy as np
 import pandas as pd
 import yfinance as yf
 from dhanhq import dhanhq
+from dhan_v22 import ensure_success, extract_order_id, make_dhan_client, place_super_order
 
 try:
     from dotenv import load_dotenv
@@ -75,7 +76,7 @@ def _get_dhan() -> dhanhq:
     tok = os.environ.get("DHAN_ACCESS_TOKEN", "")
     if not cid or not tok:
         raise RuntimeError("DHAN_CLIENT_ID / DHAN_ACCESS_TOKEN not set — check ~/.dhan.env")
-    return dhanhq(cid, tok)
+    return make_dhan_client(cid, tok)
 
 
 def _load_futures_ids(dhan: dhanhq) -> dict[str, str]:
@@ -182,20 +183,55 @@ def _save_state(state: dict) -> None:
     STATE_FILE.write_text(json.dumps(state, indent=2))
 
 
+def _entry_sl_tp(df: pd.DataFrame, txn: str, entry: float) -> tuple[float, float]:
+    atr_last = float(atr(df, ATR_PERIOD)[-1])
+    min_dist = max(0.01, entry * 0.002)
+    if txn == "BUY":
+        stop = max(0.01, entry - max(SL_ATR * atr_last, min_dist))
+        target = entry + max(TP_ATR * atr_last, min_dist)
+    else:
+        stop = entry + max(SL_ATR * atr_last, min_dist)
+        target = max(0.01, entry - max(TP_ATR * atr_last, min_dist))
+    return round(stop, 2), round(target, 2)
+
+
 def _place(dhan: dhanhq, sec_id: str, exchange: str, product: str,
-           txn: str, qty: int, name: str, price: float = 0.0, pnl: float = 0.0) -> None:
+           txn: str, qty: int, name: str, price: float = 0.0, pnl: float = 0.0,
+           stop_loss_price: float | None = None,
+           target_price: float | None = None) -> None:
     if PAPER_TRADE:
-        _log(f"  PAPER {txn} {qty} {name}")
+        bracket = ""
+        if stop_loss_price is not None and target_price is not None:
+            bracket = f" SL={stop_loss_price:.2f} TP={target_price:.2f}"
+        _log(f"  PAPER {txn} {qty} {name}{bracket}")
         _log_trade({"ts": datetime.now().isoformat(), "symbol": name,
                     "action": f"PAPER_{txn}", "qty": qty, "price": price, "pnl": pnl})
         return
     try:
-        r = dhan.place_order(
-            security_id=sec_id, exchange_segment=exchange,
-            transaction_type=txn, quantity=qty,
-            order_type=dhan.MARKET, product_type=product, price=0,
-        )
-        _log(f"  LIVE {txn} {qty} {name} | {r}")
+        if stop_loss_price is not None and target_price is not None:
+            r = ensure_success(place_super_order(
+                os.environ["DHAN_CLIENT_ID"],
+                os.environ["DHAN_ACCESS_TOKEN"],
+                security_id=sec_id,
+                exchange_segment=exchange,
+                transaction_type=txn,
+                quantity=qty,
+                order_type="MARKET",
+                product_type=product,
+                price=0,
+                target_price=target_price,
+                stop_loss_price=stop_loss_price,
+                trailing_jump=0,
+                correlation_id=f"scalp_fo_{name}_{datetime.now():%H%M%S}",
+            ))
+            _log(f"  LIVE SUPER {txn} {qty} {name} id={extract_order_id(r)} | {r}")
+        else:
+            r = dhan.place_order(
+                security_id=sec_id, exchange_segment=exchange,
+                transaction_type=txn, quantity=qty,
+                order_type=dhan.MARKET, product_type=product, price=0,
+            )
+            _log(f"  LIVE {txn} {qty} {name} | {r}")
         _log_trade({"ts": datetime.now().isoformat(), "symbol": name,
                     "action": txn, "qty": qty, "price": price, "pnl": pnl})
     except Exception as e:
@@ -283,7 +319,9 @@ def process_instrument(dhan: dhanhq, yf_sym: str, exchange: str,
         if cur_qty < 0:
             _place(dhan, sec_id, exchange, product, "BUY", abs(cur_qty), name,
                    price=cur_close)
-        _place(dhan, sec_id, exchange, product, "BUY", qty, name, price=cur_close)
+        stop_price, target_price = _entry_sl_tp(df, "BUY", cur_close)
+        _place(dhan, sec_id, exchange, product, "BUY", qty, name, price=cur_close,
+               stop_loss_price=stop_price, target_price=target_price)
         sym_state["traded_long"] = True
         sym_state["entry_price"] = cur_close
         _save_state(state)
@@ -291,7 +329,9 @@ def process_instrument(dhan: dhanhq, yf_sym: str, exchange: str,
         if cur_qty > 0:
             _place(dhan, sec_id, exchange, product, "SELL", cur_qty, name,
                    price=cur_close)
-        _place(dhan, sec_id, exchange, product, "SELL", qty, name, price=cur_close)
+        stop_price, target_price = _entry_sl_tp(df, "SELL", cur_close)
+        _place(dhan, sec_id, exchange, product, "SELL", qty, name, price=cur_close,
+               stop_loss_price=stop_price, target_price=target_price)
         sym_state["traded_short"] = True
         sym_state["entry_price"] = cur_close
         _save_state(state)

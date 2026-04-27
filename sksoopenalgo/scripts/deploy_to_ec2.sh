@@ -19,6 +19,11 @@
 #   --paper  Force PAPER_TRADE=1 on every strategy (default ON for safety).
 #            Pass --live only after you've verified 30 paper sessions.
 #   --live   Enable live trading (clears PAPER_TRADE override)
+#   --sync-dhan-ip
+#            Set/modify Dhan static IP to --host after verifying EC2 egress.
+#            Omit this for verification-only deploys.
+#   --ip-flag PRIMARY|SECONDARY
+#            Which Dhan static IP slot to manage (default PRIMARY).
 
 set -euo pipefail
 
@@ -27,6 +32,8 @@ KEY=""
 USER_="ec2-user"
 DRY=0
 PAPER=1
+SYNC_DHAN_IP=0
+IP_FLAG="PRIMARY"
 
 while [[ $# -gt 0 ]]; do
   case $1 in
@@ -36,6 +43,8 @@ while [[ $# -gt 0 ]]; do
     --dry)   DRY=1;      shift ;;
     --paper) PAPER=1;    shift ;;
     --live)  PAPER=0;    shift ;;
+    --sync-dhan-ip) SYNC_DHAN_IP=1; shift ;;
+    --ip-flag) IP_FLAG="$2"; shift 2 ;;
     *) echo "unknown flag: $1" >&2; exit 2 ;;
   esac
 done
@@ -121,7 +130,7 @@ say "Creating / updating Python venv"
 run "$SSH 'cd ~/sksoopenalgo && \
             [ -d venv ] || python3.11 -m venv venv && \
             venv/bin/pip install --quiet --upgrade pip wheel && \
-            venv/bin/pip install --quiet dhanhq yfinance pandas numpy'"
+            venv/bin/pip install --quiet dhanhq==2.2.0 requests yfinance pandas numpy'"
 
 # ── Guard: credentials file must exist on box ──────────────────────────────
 say "Checking credentials file exists (~/.dhan.env)"
@@ -144,6 +153,27 @@ EOW
     exit 5
   fi
   echo "  ✓ ~/.dhan.env present"
+fi
+
+# ── Dhan Static IP verification / optional sync ────────────────────────────
+say "Checking Dhan static IP configuration"
+if [[ $DRY -eq 0 ]]; then
+  IP_CMD="cd ~/sksoopenalgo && set -a && source ~/.dhan.env && set +a && venv/bin/python3 dhan_v22.py --sync-static-ip '$HOST' --ip-flag '$IP_FLAG'"
+  if [[ $SYNC_DHAN_IP -eq 1 ]]; then
+    $SSH "$IP_CMD --apply"
+  else
+    if ! $SSH "$IP_CMD"; then
+      cat >&2 <<EOW
+
+ERROR: Dhan static IP does not match $HOST in the $IP_FLAG slot.
+Re-run with --sync-dhan-ip to set/modify it through Dhan's API after reviewing
+the response. Dhan may block modifications for 7 days after an IP change.
+EOW
+      exit 6
+    fi
+  fi
+else
+  echo "[dry] verify Dhan static IP $IP_FLAG equals $HOST"
 fi
 
 # ── Write systemd service + timer pairs ────────────────────────────────────
